@@ -8,7 +8,9 @@
   is `dP = dy W^T`, `dW = P^T dy`, then the adjoint of the patch map.
 - The parity probe (`short_conv_probe.bend`, `reference/test_short_conv.py`)
   matches PyTorch `conv1d(groups=d)` on y, dx and dw0..dw3 at **0.017x** the
-  oracle tolerance (run 425). The model build run 421 took 69.3 s.
+  oracle tolerance (run 425). The model build run 421 took 69.3 s. Hosted CI
+  `46161208616` then passed with the new probe in the main job: `make validate`
+  53m57s, `make check-long` 49m36s, both under the 90-minute limit.
 - Plain run 423: 2,000 steps, 888.2 s, final loss 2.1289926, seen 23.2%,
   unseen 24.4%, hop 1 21.9%. Looped four-pass run 424: 2,261.5 s, final loss
   1.9377306, seen 19.9%, unseen 20.9%, hop 1 20.3%. The no-convolution

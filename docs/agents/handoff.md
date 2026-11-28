@@ -34,18 +34,11 @@ smoke claim.
 
 ### Clean CI state
 
-Hosted workflow `46143520699` (`4d3ca67`) is **success**. The main
-`make validate` job ran 69m37s and the `reference-long` `make check-long` job
-ran 56m40s, both under the unchanged 90-minute limit. Setup provisions every
-fixture; the five CUDA/Triton gates are reported `unavailable` on the CPU
-runner; the three long references run in the second job. The previous main-job
-run was 177/182; the five errors were the missing GLM `data/h` weights and the
-DiT gap gate frozen to a local 5.454x. Setup now prepares `data/h`, and the
-DiT gate requires the gap to stay above 1.0x and prints its measured value
-(5.454x local, 2.038x hosted CPU). Each fixed gate passes standalone.
-
-No gate, tolerance or timeout was loosened. The main job uploads its full-gate
-log on failure or cancellation.
+Hosted workflow `46161208616` (`7a73a33`, with the short-convolution parity
+probe in the main job) is **success**. `make validate` ran 53m57s and
+`reference-long` ran 49m36s, both under the unchanged 90-minute limit. Setup
+provisions every fixture; the five CUDA/Triton gates are reported
+`unavailable`; the three long references run in the second job.
 
 ### Looped transformer: current measured lane (v0.2, with K/V convolution)
 
