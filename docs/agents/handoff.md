@@ -40,24 +40,28 @@ probe in the main job) is **success**. `make validate` ran 53m57s and
 provisions every fixture; the five CUDA/Triton gates are reported
 `unavailable`; the three long references run in the second job.
 
-### Looped transformer: current measured lane (v0.2, with K/V convolution)
+### Looped transformer: current state
 
-Build run 421, 69.3 s. The four-token causal depthwise K/V convolution is in
-`examples/looped_transformer/short_conv.bend` and passes a PyTorch parity probe
-on y, dx and dw0..dw3 at **0.017x** the oracle tolerance (run 425). Both arms
-use the same 2,000-step, batch-8, 16-note data and 128 puzzles per hop.
+**Default model: no short convolution.** Build run 441, 51.7 s. The published
+`T.RMSNorm` is used and every zero-initialized parameter is uniform in
+`[-0.5, 0.5)`. The default lane is runs 340/341:
 
 | arm | run | wall | final loss | seen 1-8 | unseen 9-12 | hop 1 |
 |---|---|---:|---:|---:|---:|---:|
-| plain, 1 pass | 423 | 888.2 s | 2.1289926 | 23.2% | 24.4% | 21.9% |
-| looped, 4 passes | 424 | 2261.5 s | 1.9377306 | 19.9% | 20.9% | 20.3% |
+| plain, 1 pass | 340 | 108.6 s | 2.0886405 | 16.5% | 18.6% | 20.3% |
+| looped, 4 passes | 341 | 258.6 s | 2.2999907 | 10.3% | 10.7% | 10.2% |
 
-The convolution did not unlock one-hop lookup; plain stays at chance and
-looped below it. The dense patch-matrix implementation costs about 10x the
-no-convolution lane, so the performance fix is a direct four-shift/per-channel
-scale layer. The learned `keep`/`let_in` gate and true per-head Q/K RMSNorm are
-still absent; linear/embedding initialization is uniform and norm gains are
-one.
+**Short-convolution experiment, not default.** The parity-gated layer
+(`0.017x`, run 425) was enabled in `KVL` and measured cleanly after the
+`RMSNormOne` revert: plain run 439 (1,073.9 s, 15.7% / 16.6%, hop 1 14.1%) and
+looped run 440 (3,052.4 s, 9.3% / 10.0%, hop 1 8.6%). It did not help and
+costs about 10x, so it is not enabled. A direct four-shift/per-channel rewrite
+was parity-identical but slower still (104.7 s vs 23.1 s for two steps)
+because the row-list shift and per-element scale are O(n·d²) in Bend.
+
+The learned `keep`/`let_in` gate and true per-head Q/K RMSNorm are still
+absent. Per-layer fan-in and gain-of-one initialization need a BendTorch API
+change: `Layer.zeros` is also the optimizer and gradient identity.
 
 ### Upstream state
 
@@ -69,9 +73,12 @@ one.
 
 ### Next, in order
 
-1. Replace the dense patch-matrix convolution with the four-shift/per-channel
-   implementation; keep the same parity probe (y, dx, dw) and the 128-puzzle
-   lane. The patch form is correct but 10x too slow.
+1. The dense patch-matrix convolution is correct but about 10x slower. A direct
+   four-shift/per-channel rewrite was parity-identical (0.017x) but slower
+   (104.7 s vs 23.1 s for two steps) because the row-list shift and per-element
+   scale are O(n*d^2) in Bend. The performance fix needs a matrix-threaded
+   shift (read a row, recurse with the returned matrix) and a specialized
+   `Tile`/`Mul2` scale, or the upstream grouped `Conv1d` once released.
 2. Add the learned `keep`/`let_in` gate and a true per-head Q/K norm, then
    re-run the same lane.
 3. Per-layer fan-in initialization needs a BendTorch API change: `Layer.zeros`

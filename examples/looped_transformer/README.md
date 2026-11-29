@@ -19,31 +19,35 @@ of a 128-puzzle sample in one process.
 This v0 is deliberately reduced, and its numbers are **not** a verdict on the
 article:
 
-- RMSNorm gains initialize to one; linear and embedding weights still use
-  uniform `[-0.5, 0.5)` rather than library fan-in scaling;
+- RMSNorm gains and all zero-initialized weights use uniform `[-0.5, 0.5)`;
+  a proper initializer needs a separate API because `Layer.zeros` also seeds
+  the optimizer state;
 - the message is `start + RMSNorm(message)`; the learned `keep`/`let_in` gate
   is absent;
-- the four-token causal depthwise K/V convolution is present and parity-gated
-  against PyTorch at 0.017x; its dense patch-matrix form costs about 10x and
-  did not improve this lane;
+- the four-token causal depthwise K/V convolution is available in
+  `short_conv.bend` and parity-gated against PyTorch at 0.017x, but it is not
+  enabled by default: its dense patch-matrix form costs about 10x and did not
+  improve this lane;
 - per-head Q/K RMSNorm before RoPE is absent;
 - the model is `d=32`, four heads, batch 8, FF=64. Burn-lab's recorded
   comparison is `d=64`, batch 16, FF=192.
 
 ## Measured result
 
-2,000 steps, 128 puzzles per hop, the same data for both arms:
+2,000 steps, 128 puzzles per hop, the same data for both arms. The default
+model is the no-convolution `KVL`; the convolution experiment is in the report.
 
 | arm | passes | layer runs | wall | final loss | seen 1-8 | unseen 9-12 |
 |---|---:|---:|---:|---:|---:|---:|
-| plain | 1 | 4 | 888.2 s | 2.1289926 | 23.2% | 24.4% |
-| looped | 4 | 10 | 2261.5 s | 1.9377306 | 19.9% | 20.9% |
+| plain | 1 | 4 | 108.6 s | 2.0886405 | 16.5% | 18.6% |
+| looped | 4 | 10 | 258.6 s | 2.2999907 | 10.3% | 10.7% |
 
-Plain sits at the 25% chance line overall but is still at 21.9% on one hop;
-looped is below chance overall and at 20.3% on one hop. Neither arm has
-learned the task, and the convolution did not change that. This is an
-undertrained, answer-biased model, not an architecture comparison. The exact
-commands, run ids, per-hop table, and the earlier no-convolution lanes are in
+Both arms are below the 25% chance line at one hop (plain 20.3%, looped
+10.2%) and have not learned the task. With the convolution enabled, plain
+reached 15.7% / 16.6% and looped 9.3% / 10.0% at 1073.9 s and 3052.4 s; it did
+not help. An earlier `RMSNormOne` lane is superseded because its nonzero
+`zeros` also seeded the optimizer state. The exact commands, run ids, per-hop
+tables and all lanes are in
 [`results/looped-transformer/REPORT.md`](../../../results/looped-transformer/REPORT.md).
 
 ## Layout

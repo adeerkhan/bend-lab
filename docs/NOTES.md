@@ -1,5 +1,37 @@
 # Notes
 
+## 2026-11-28 — `RMSNormOne` corrupted the optimizer state; reverted
+
+- `RMSNormOne` returned 1 from `zeros` so the norm gains would initialize to
+  one. But `Train.new` and `OptState.new` also call `Layer.zeros` for the
+  gradient accumulator and the Adam moments. The norm-gain gradients therefore
+  started at 1 instead of 0, and Adam's first step saw a fabricated gradient.
+- The model still trained, but the v0.2 numbers in runs 423/424 came from that
+  state and are not exact. The layer is reverted to the published `T.RMSNorm`,
+  and `init_fill_go` randomizes every zero parameter as in the original v0.
+  This is the same `Layer.zeros` API limitation that blocked per-layer fan-in.
+- Clean rebuild run 437 took 70.9 s; two steps printed 4.1497974 and 3.6094952.
+  The clean 2,000-step plain/looped reruns are in progress.
+
+## 2026-11-28 — direct shift/scale convolution: parity passes, slower than dense
+
+- I replaced the dense patch matmul with the direct form
+  (`sum_j w_j * shift(3-j, x)`) and its adjoint. The parity probe still matched
+  PyTorch on y, dx and dw0..dw3 at **0.017x** (run 433), and the first two
+  training losses were identical to the dense implementation
+  (`6.525202`, `5.3460016`), so the math is the same.
+- It was slower, not faster: a two-step train/eval took **104.7 s** against
+  **23.1 s** for the dense patch form. The row-list shift uses `List.get`,
+  which walks the list, so each shift is O(n*d^2); the per-element scale loops
+  add the same factor. The dense version's `Mat.matmul` is the optimized path.
+- A generic `Tile(1,n,d)` also returns `Mat<Nat.add(n,0),d>` rather than
+  `Mat<n,d>`, so an optimized `Tile`/`Mul2` scale would need a specialized
+  width (the model's 528 x 32) or a type-level `Nat.mul(1,n) = n` lemma.
+- The code was reverted to the dense convolution. The next performance step is
+  a matrix-threaded shift (read a row, recurse with the returned matrix) plus a
+  specialized `Tile`/`Mul2` scale, or the upstream grouped `Conv1d` once a
+  release contains it.
+
 ## 2026-11-28 — looped short convolution: parity passes, no accuracy gain
 
 - `examples/looped_transformer/short_conv.bend` implements the four-token
@@ -13,9 +45,13 @@
   53m57s, `make check-long` 49m36s, both under the 90-minute limit.
 - Plain run 423: 2,000 steps, 888.2 s, final loss 2.1289926, seen 23.2%,
   unseen 24.4%, hop 1 21.9%. Looped four-pass run 424: 2,261.5 s, final loss
-  1.9377306, seen 19.9%, unseen 20.9%, hop 1 20.3%. The no-convolution
-  norm-init lane was 24.3% / 24.0% and 18.4% / 20.1%; the convolution did not
-  unlock one-hop lookup and costs about 10x because of the dense `4d` product.
+  1.9377306, seen 19.9%, unseen 20.9%, hop 1 20.3%. These used `RMSNormOne` and
+  are **superseded** by the clean reruns: plain run 439 (1,073.9 s, final
+  2.0790858, seen 15.7%, unseen 16.6%, hop 1 14.1%) and looped run 440
+  (3,052.4 s, final 2.3482094, seen 9.3%, unseen 10.0%, hop 1 8.6%). The
+  convolution did not unlock one-hop lookup, costs about 10x, and is **not
+  enabled in the default model**. The default no-convolution lane is runs
+  340/341: plain 16.5% / 18.6%, looped 10.3% / 10.7%, at 108.6 s / 258.6 s.
 - Two Bend constraints surfaced. A layer's `zeros` field is also the optimizer
   and gradient identity, so it cannot carry an initializer. And a four-row
   parameter type pushed the composed model over the compiler's 247-arity

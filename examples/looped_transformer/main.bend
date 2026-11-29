@@ -14,7 +14,6 @@
 import Base
 import bendtorch@2.1.0.0/main.bend as T
 import bend-ml-tensor-array@0.1.20.0/main.bend as TA
-import ./short_conv.bend as SC
 
 def D() -> Nat:
   32n
@@ -61,63 +60,24 @@ def M(r: Nat, c: Nat) -> Type:
 def A(c: Nat) -> Type:
   TA.Mat<R(), c>
 
-# RMSNorm with the library's zero initializer replaced by a gain of one. The
-# forward, backward and parameter round trip are the published layer's.
-def RMSNormOne(+n: Nat, +d: Nat, +eps: F32) ->
-  T.Layer<M(1n, d), TA.Mat<n, d>, TA.Mat<n, d>, TA.Mat<n, d>>:
-  T.Layer{
-    p => x => T.Layer.fwd(M(1n, d), TA.Mat<n, d>, TA.Mat<n, d>, TA.Mat<n, d>,
-      T.RMSNorm(n, d, eps), p, x),
-    p => s => dy => g => T.Layer.bwd(M(1n, d), TA.Mat<n, d>, TA.Mat<n, d>, TA.Mat<n, d>,
-      T.RMSNorm(n, d, eps), p, s, dy, g),
-    op => p => g => st => T.Layer.step(M(1n, d), TA.Mat<n, d>, TA.Mat<n, d>, TA.Mat<n, d>,
-      T.RMSNorm(n, d, eps), op, p, g, st),
-    u => TA.Mat.fill(1n, d, 1.0),
-    p => T.Mat.dump(1n, d, p),
-    p => xs => off => T.Mat.restore(1n, d, p, xs, off),
-    p => xs => off => T.Mat.store(1n, d, p, xs, off),
-    u => U32.from_nat(d)
-  }
-
 # ---- one transformer block, built from BendTorch's layers ----
 
 def KVY() -> Type:
   T.Two<A(D()), A(D())>
 
-def KVPairP() -> Type:
+def KVP() -> Type:
   T.Two<M(D(), D()), M(D(), D())>
 
-def KVPairS() -> Type:
+def KVS() -> Type:
   T.Two<A(D()), A(D())>
 
-def KVPair() -> T.Layer<KVPairP, A(D()), KVY(), KVPairS()>:
+def KVL() -> T.Layer<KVP, A(D()), KVY(), KVS()>:
   T.Fork(~M(D(), D()), ~M(D(), D()), ~A(D()), ~A(D()), ~A(D()),
     ~A(D()), ~A(D()),
     ~(m => T.Mat.dup(R(), D(), m)),
     ~(x => y => T.Mat.sum2(R(), D(), x, y)),
     ~T.LinearNB(R(), D(), D(), 0n),
     ~T.LinearNB(R(), D(), D(), 0n))
-
-def KVConvP() -> Type:
-  T.Two<SC.ConvP32(), SC.ConvP32()>
-
-def KVConvS() -> Type:
-  T.Two<A(D()), A(D())>
-
-def KVConv() -> T.Layer<KVConvP, KVY(), KVY(), KVConvS()>:
-  T.Both(~SC.ConvP32(), ~SC.ConvP32(), ~A(D()), ~A(D()), ~A(D()), ~A(D()),
-    ~A(D()), ~A(D()),
-    ~SC.ShortConv32(B(), SL()), ~SC.ShortConv32(B(), SL()))
-
-def KVP() -> Type:
-  T.Two<KVPairP, KVConvP>
-
-def KVS() -> Type:
-  T.Two<KVPairS, KVConvS>
-
-def KVL() -> T.Layer<KVP, A(D()), KVY(), KVS>:
-  T.Seq(~KVPairP, ~KVConvP, ~A(D()), ~KVY(), ~KVY(), ~KVPairS, ~KVConvS,
-    ~KVPair(), ~KVConv())
 
 def AX() -> Type:
   T.Two<A(D()), KVY()>
@@ -186,7 +146,7 @@ def NAttS() -> Type:
 
 def NAtt() -> T.Layer<NAttP, A(D()), A(D()), NAttS()>:
   T.Seq(~M(1n, D()), ~AttP, ~A(D()), ~A(D()), ~A(D()), ~A(D()), ~AttS(),
-    ~RMSNormOne(R(), D(), EPS()), ~Att())
+    ~T.RMSNorm(R(), D(), EPS()), ~Att())
 
 def GateS() -> Type:
   T.Two<A(D()), A(FF())>
@@ -236,7 +196,7 @@ def NMlpS() -> Type:
 
 def NMlp() -> T.Layer<NMlpP, A(D()), A(D()), NMlpS()>:
   T.Seq(~M(1n, D()), ~MlpP, ~A(D()), ~A(D()), ~A(D()), ~A(D()), ~MlpS(),
-    ~RMSNormOne(R(), D(), EPS()), ~Mlp())
+    ~T.RMSNorm(R(), D(), EPS()), ~Mlp())
 
 def BlockP() -> Type:
   T.Two<T.ResidualType(NAttP), T.ResidualType(NMlpP)>
@@ -343,7 +303,7 @@ def pass_fwd(p: PassP(), x: T.Two<A(D()), A(D())>) ->
           then_fwd(M(1n, D()), A(D()), A(D()),
             T.Fwd<PassP(), T.Two<A(D()), A(D())>, PassS()>,
             T.Layer.fwd(M(1n, D()), A(D()), A(D()), A(D()),
-              RMSNormOne(R(), D(), EPS()), np, msg),
+              T.RMSNorm(R(), D(), EPS()), np, msg),
             np2 => nmsg => ns =>
               then_fwd(Unit, A(D()), Unit,
                 T.Fwd<PassP(), T.Two<A(D()), A(D())>, PassS()>,
@@ -372,7 +332,7 @@ def pass_bwd(p: PassP(), s: PassS(), dy: T.Two<A(D()), A(D())>, g: PassP()) ->
                 dz1 => dz2 =>
                   then_bwd(M(1n, D()), A(D()), T.Bwd<PassP(), T.Two<A(D()), A(D())>>,
                     T.Layer.bwd(M(1n, D()), A(D()), A(D()), A(D()),
-                      RMSNormOne(R(), D(), EPS()), np, ns, dz2, gn),
+                      T.RMSNorm(R(), D(), EPS()), np, ns, dz2, gn),
                     np2 => dmsg => gn2 =>
                       T.Bwd{T.Two{lp2, np2},
                         T.Two{T.Mat.sum2(R(), D(), dstart, dz1), dmsg},
@@ -383,21 +343,21 @@ def Pass() -> T.Layer<PassP, T.Two<A(D()), A(D())>, T.Two<A(D()), A(D())>, PassS
     p => x => pass_fwd(p, x),
     p => s => dy => g => pass_bwd(p, s, dy, g),
     op => p => g => st => T.pair_step(~LoopP(), ~A(D()), ~A(D()), ~LoopS(),
-      ~M(1n, D()), ~A(D()), ~A(D()), ~A(D()), ~Loop2(), ~RMSNormOne(R(), D(), EPS()),
+      ~M(1n, D()), ~A(D()), ~A(D()), ~A(D()), ~Loop2(), ~T.RMSNorm(R(), D(), EPS()),
       op, p, g, st),
     u => T.pair_zeros(~LoopP(), ~A(D()), ~A(D()), ~LoopS(), ~M(1n, D()),
-      ~A(D()), ~A(D()), ~A(D()), ~Loop2(), ~RMSNormOne(R(), D(), EPS())),
+      ~A(D()), ~A(D()), ~A(D()), ~Loop2(), ~T.RMSNorm(R(), D(), EPS())),
     p => T.pair_dump(~LoopP(), ~A(D()), ~A(D()), ~LoopS(), ~M(1n, D()),
-      ~A(D()), ~A(D()), ~A(D()), ~Loop2(), ~RMSNormOne(R(), D(), EPS()), p),
+      ~A(D()), ~A(D()), ~A(D()), ~Loop2(), ~T.RMSNorm(R(), D(), EPS()), p),
     p => xs => off => T.pair_load(~LoopP(), ~A(D()), ~A(D()), ~LoopS(),
       ~M(1n, D()), ~A(D()), ~A(D()), ~A(D()), ~Loop2(),
-      ~RMSNormOne(R(), D(), EPS()), p, xs, off),
+      ~T.RMSNorm(R(), D(), EPS()), p, xs, off),
     p => xs => off => T.pair_store(~LoopP(), ~A(D()), ~A(D()), ~LoopS(),
       ~M(1n, D()), ~A(D()), ~A(D()), ~A(D()), ~Loop2(),
-      ~RMSNormOne(R(), D(), EPS()), p, xs, off),
+      ~T.RMSNorm(R(), D(), EPS()), p, xs, off),
     u => (T.Layer.count(LoopP(), A(D()), A(D()), LoopS(), Loop2()) +
           T.Layer.count(M(1n, D()), A(D()), A(D()), A(D()),
-            RMSNormOne(R(), D(), EPS())) : U32)
+            T.RMSNorm(R(), D(), EPS())) : U32)
   }
 
 # ---- the model ----
@@ -468,7 +428,7 @@ def HeadS() -> Type:
 
 def Head() -> T.Layer<HeadP, A(D()), M(R(), V()), HeadS()>:
   T.Seq(~M(1n, D()), ~M(V(), D()), ~A(D()), ~A(D()), ~M(R(), V()),
-    ~A(D()), ~A(D()), ~RMSNormOne(R(), D(), EPS()),
+    ~A(D()), ~A(D()), ~T.RMSNorm(R(), D(), EPS()),
     ~T.LinearNB(R(), D(), V(), 0n))
 
 def BodyP() -> Type:
