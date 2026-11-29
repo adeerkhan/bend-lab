@@ -11,7 +11,10 @@
   and `init_fill_go` randomizes every zero parameter as in the original v0.
   This is the same `Layer.zeros` API limitation that blocked per-layer fan-in.
 - Clean rebuild run 437 took 70.9 s; two steps printed 4.1497974 and 3.6094952.
-  The clean 2,000-step plain/looped reruns are in progress.
+  The clean 2,000-step reruns are recorded in the convolution entry above; the
+  convolution is not the default. Hosted CI `46236948263` (`9aa3629`, default
+  no-convolution model plus the `test_short_conv` probe) passed:
+  `make validate` 68m43s, `make check-long` 44m23s.
 
 ## 2026-11-28 — direct shift/scale convolution: parity passes, slower than dense
 

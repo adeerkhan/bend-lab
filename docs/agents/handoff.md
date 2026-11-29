@@ -34,9 +34,9 @@ smoke claim.
 
 ### Clean CI state
 
-Hosted workflow `46161208616` (`7a73a33`, with the short-convolution parity
-probe in the main job) is **success**. `make validate` ran 53m57s and
-`reference-long` ran 49m36s, both under the unchanged 90-minute limit. Setup
+Hosted workflow `46236948263` (`9aa3629`, default no-convolution model plus the
+`test_short_conv` parity probe) is **success**. `make validate` ran 68m43s and
+`reference-long` ran 44m23s, both under the unchanged 90-minute limit. Setup
 provisions every fixture; the five CUDA/Triton gates are reported
 `unavailable`; the three long references run in the second job.
 
