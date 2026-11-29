@@ -34,12 +34,12 @@ smoke claim.
 
 ### Clean CI state
 
-Hosted workflow `46236948263` (`9aa3629`) is green. The next run
-`46252550498` (`235ebc4`) completed the full check but was cancelled at the
-90-minute limit while the `vit-step` smoke was running; the `reference-long`
-job passed in 47m39s. The smoke now runs in `reference-long` (`make smoke`),
-and the main job runs env-check, the cheap gate and `check-ci` only. No timeout
-was changed. The next run is the confirmation.
+Hosted workflow `46264322873` (`4c4f36f`) is **success**. `make validate` ran
+69m45s and `reference-long` ran 54m42s (the three long references plus the
+`vit-step` smoke), both under the unchanged 90-minute limit. The previous run
+had completed the full check but was cancelled in the smoke at 90 minutes, so
+the smoke moved to the long job; no timeout was changed. Setup provisions every
+fixture; the five CUDA/Triton gates are reported `unavailable`.
 
 ### GPU
 

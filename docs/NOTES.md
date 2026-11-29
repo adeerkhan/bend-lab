@@ -10,7 +10,9 @@
   `make smoke` is now a target, `scripts/validate.sh` skips it when
   `CI_SPLIT=1`, and the workflow runs it after `make check-long`. The main job
   is now env-check, the cheap gate and the full check only.
-- `make smoke` passed standalone in 140.0 s (run 454).
+- `make smoke` passed standalone in 140.0 s (run 454), and hosted run
+  `46264322873` (`4c4f36f`) passed: `make validate` 69m45s and
+  `make check-long` 54m42s, both under the 90-minute limit.
 
 ## 2026-11-29 — looped multi-seed ablation harness
 
