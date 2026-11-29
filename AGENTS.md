@@ -38,6 +38,8 @@ engine. The only models that live here are gradient-free baselines.
   - `docs/agents/adapters.md`: the task and adapter protocol, and the manifest.
   - `docs/agents/gpu.md`: how to use CUDA, the GPU packages, the CUDA gates and
     the lane rules. Read it before any GPU build or timing.
+  - `docs/agents/measurement.md`: the comparison checklist: seeds, sample size,
+    equal-application controls, variance, lanes and the negative-result rule.
   - `docs/agents/upstream.md`: every issue and pull request filed upstream, with
     its state and what it asks.
 
@@ -47,6 +49,7 @@ engine. The only models that live here are gradient-free baselines.
    handoff names, `docs/PLAN.md`, `docs/agents/domain.md`, then
    `docs/NOTES.md` for the part of the code you are about to touch. For any
    CUDA build, GPU gate or device timing, also read `docs/agents/gpu.md` first.
+   For any model comparison, read `docs/agents/measurement.md` first.
 2. **One issue per work item**, on `main`, in small commits. The acceptance
    criteria go in the issue (`docs/agents/issue-tracker.md`).
 3. **Run `make check` before you believe anything.** It checks the proofs, the

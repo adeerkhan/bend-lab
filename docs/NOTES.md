@@ -1,5 +1,32 @@
 # Notes
 
+## 2026-11-29 — measurement protocol for model comparisons
+
+- Added `docs/agents/measurement.md`, linked from `AGENTS.md`: one question, a
+  fixed protocol table, at least three seeds, an equal-application control,
+  held-out data, variance, the lane/hardware, the exact command, and the
+  negative results. It is the burn-lab comparison discipline written down for
+  this repository.
+- A missing control is recorded as absent, not inferred. The deep arm is the
+  current example: its ten-block form cannot be built under Bend 2.0.38's
+  247-arity limit, so the report says so instead of treating looped as “more
+  compute”.
+
+## 2026-11-29 — deep arm blocked by the compiler's 247-arity limit
+
+- `Deep2`, `Deep4` and `Deep6` compositions of `Block` type-check. A
+  `Deep6` layer alone builds and reports 61,824 parameters.
+- `Deep8` and `Deep10` fail to build with `Error: an arity over 247`, and the
+  full `ModelDeep` with `Deep6` fails the same way, with both `T.Seq` and
+  `T.Seq.at`. `Deep4` builds, but the existing plain model already runs four
+  independent blocks, so it is not a useful depth control.
+- The wall is the compiler's constructor arity, not the parameter count or the
+  model. A ten-block deep arm needs a flat-parameter/custom layer or a compiler
+  change. The deep definitions were reverted; the harness remains plain/looped.
+- No gate or tolerance was changed. The multi-seed plain/looped result still
+  stands; it simply cannot yet separate looping from extra compute with a
+  deep-6/deep-10 control.
+
 ## 2026-11-29 — main CI job reached 90 minutes in the smoke stage
 
 - Hosted run `46252550498` (`235ebc4`) completed the full check but was

@@ -92,18 +92,20 @@ change: `Layer.zeros` is also the optimizer and gradient identity.
 
 ### Next, in order
 
-1. Add a **deep arm** to the harness: ten stored blocks at the same layer-run
-   count as looped four passes. Without it, looping and extra compute are not
-   fully separated. The current model has only the shared-middle composition;
-   this needs a ten-block parameter type.
+1. The **deep arm is blocked** by Bend 2.0.38's 247-arity limit: `Deep2/4/6`
+   type-check, `Deep6` alone builds (61,824 parameters), but `Deep8`, `Deep10`
+   and the full `ModelDeep` fail with `Error: an arity over 247`. A ten-block
+   control needs a flat-parameter/custom layer or a compiler change.
 2. Add the learned `keep`/`let_in` gate and a true per-head Q/K norm. This is
    blocked on a BendTorch initializer API: `Layer.zeros` is also the optimizer
    and gradient identity, so gain-of-one and fan-in cannot be expressed
    through it.
-3. The dense patch-matrix convolution is correct but about 10x slower. A direct
+3. A full-model parity fixture against burn-lab's deterministic weights is the
+   next local check; it will expose the remaining architecture gaps.
+4. The dense patch-matrix convolution is correct but about 10x slower. A direct
    four-shift/per-channel rewrite was parity-identical (0.017x) but slower
    (104.7 s vs 23.1 s for two steps) because the row-list shift and per-element
    scale are O(n*d^2) in Bend. The performance fix needs a matrix-threaded
-   shift (read a row, recurse with the returned matrix) and a specialized
-   `Tile`/`Mul2` scale, or the upstream grouped `Conv1d` once released.
-4. Keep #40 draft until the owner approves the size-bounded statement.
+   shift and a specialized `Tile`/`Mul2` scale, or the upstream grouped
+   `Conv1d` once released.
+5. Keep #40 draft until the owner approves the size-bounded statement.
