@@ -34,11 +34,12 @@ smoke claim.
 
 ### Clean CI state
 
-Hosted workflow `46236948263` (`9aa3629`, default no-convolution model plus the
-`test_short_conv` parity probe) is **success**. `make validate` ran 68m43s and
-`reference-long` ran 44m23s, both under the unchanged 90-minute limit. Setup
-provisions every fixture; the five CUDA/Triton gates are reported
-`unavailable`; the three long references run in the second job.
+Hosted workflow `46236948263` (`9aa3629`) is green. The next run
+`46252550498` (`235ebc4`) completed the full check but was cancelled at the
+90-minute limit while the `vit-step` smoke was running; the `reference-long`
+job passed in 47m39s. The smoke now runs in `reference-long` (`make smoke`),
+and the main job runs env-check, the cheap gate and `check-ci` only. No timeout
+was changed. The next run is the confirmation.
 
 ### GPU
 
@@ -91,15 +92,18 @@ change: `Layer.zeros` is also the optimizer and gradient identity.
 
 ### Next, in order
 
-1. The dense patch-matrix convolution is correct but about 10x slower. A direct
+1. Add a **deep arm** to the harness: ten stored blocks at the same layer-run
+   count as looped four passes. Without it, looping and extra compute are not
+   fully separated. The current model has only the shared-middle composition;
+   this needs a ten-block parameter type.
+2. Add the learned `keep`/`let_in` gate and a true per-head Q/K norm. This is
+   blocked on a BendTorch initializer API: `Layer.zeros` is also the optimizer
+   and gradient identity, so gain-of-one and fan-in cannot be expressed
+   through it.
+3. The dense patch-matrix convolution is correct but about 10x slower. A direct
    four-shift/per-channel rewrite was parity-identical (0.017x) but slower
    (104.7 s vs 23.1 s for two steps) because the row-list shift and per-element
    scale are O(n*d^2) in Bend. The performance fix needs a matrix-threaded
    shift (read a row, recurse with the returned matrix) and a specialized
    `Tile`/`Mul2` scale, or the upstream grouped `Conv1d` once released.
-2. Add the learned `keep`/`let_in` gate and a true per-head Q/K norm, then
-   re-run the same lane.
-3. Per-layer fan-in initialization needs a BendTorch API change: `Layer.zeros`
-   is also the optimizer and gradient identity, so it cannot encode an
-   initializer.
 4. Keep #40 draft until the owner approves the size-bounded statement.

@@ -1,5 +1,17 @@
 # Notes
 
+## 2026-11-29 — main CI job reached 90 minutes in the smoke stage
+
+- Hosted run `46252550498` (`235ebc4`) completed the full check but was
+  cancelled at the 90-minute limit while the `vit-step` smoke binary
+  (`mlbend-exp-vit-step`) was running. The `reference-long` job passed in
+  47m39s. This was runner slowness, not a gate failure.
+- No timeout was loosened. The smoke moved to the `reference-long` job:
+  `make smoke` is now a target, `scripts/validate.sh` skips it when
+  `CI_SPLIT=1`, and the workflow runs it after `make check-long`. The main job
+  is now env-check, the cheap gate and the full check only.
+- `make smoke` passed standalone in 140.0 s (run 454).
+
 ## 2026-11-29 — looped multi-seed ablation harness
 
 - The looped binary now reads `LOOP_SEED`, `LOOP_SAVE` and `LOOP_LOAD`.

@@ -69,9 +69,11 @@ fi
 stage check make "$CHECK_TARGET" || { echo; echo "validate: FAILED:$FAILED"; exit 1; }
 
 # 4. a staged task end to end against the frozen reference: builds, runs, pages
-stage smoke "$PY" reference/experiment.py --task vit-step --seeds 0 \
-    --references frozen --no-latest --out results/raw \
-    || { echo; echo "validate: FAILED:$FAILED"; exit 1; }
+if [ "$CI_SPLIT" = "1" ]; then
+    echo "stage smoke        deferred (reference-long job)"
+else
+    stage smoke make smoke || { echo; echo "validate: FAILED:$FAILED"; exit 1; }
+fi
 
 if [ "$LONG" -eq 1 ]; then
     # 5. the long runs: the corpus, the benchmarks, the plumbing split, flow64
