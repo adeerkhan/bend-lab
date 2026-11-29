@@ -23,6 +23,34 @@ Both arms are below the 25% chance line at one hop and have not learned the
 task. The two-step probe reproduces the same first losses as run 340
 (`3.712968`, `3.8758836`), so this is the same model.
 
+### Multi-seed ablation (three seeds)
+
+The harness trains each variant/seed once, saves its parameters, and evaluates
+the saved weights at every requested pass count:
+
+    BEND_MEM=6G scripts/bend-guard.sh make session TASK=looped-ablation-2k \
+      CMD="python3 examples/looped_transformer/reference/run_ablation.py \
+      --steps 2000 --seeds 0,1,2 --eval-passes 1,2,4,6,8,12,16 \
+      --out /tmp/opencode/looped-ablation-2k"
+
+Run 452, exit 0. Summaries: `results/looped-transformer/ablation/`.
+
+| variant | passes | loss | seen 1-8 | unseen 9-12 | hop 1 |
+|---|---:|---:|---:|---:|---:|
+| plain | 1 | 2.3554 ± 0.1098 | 16.31% ± 2.02 | 17.12% ± 1.08 | 16.93% ± 1.63 |
+| looped | 4 | 2.3252 ± 0.0412 | 11.20% ± 2.40 | 12.96% ± 3.16 | 8.33% ± 1.63 |
+
+Plain is ahead by about five points seen and four points unseen; the seed
+ranges overlap at the edge, so this is a consistent direction rather than a
+large effect. The looped pass sweep is flat: seen 11.2–11.8% from 1 through 16
+passes, unseen 12.9–13.7%. More test-time loops do not help, matching
+burn-lab's 16-note observation.
+
+The harness wall times were measured while unrelated jobs saturated the
+machine and are not a benchmark; the idle single-run timings above (108.6 s
+plain, 258.6 s looped) are the timing figures.
+
+
 ## Short-convolution experiment (available, not default)
 
 `examples/looped_transformer/short_conv.bend` is a local depthwise causal

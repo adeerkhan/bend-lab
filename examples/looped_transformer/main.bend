@@ -471,6 +471,26 @@ def dump_bind(-Z: Type, r: T.PL<ModelP()>, k: List<&2, F32> -> Z) -> Z:
     case T.PL{_, xs}:
       k(xs)
 
+def params_list(p: ModelP()) -> List<&2, F32>:
+  dump_bind(List<&2, F32>,
+    T.Layer.dump(ModelP(), X(), Y(), ModelS(), Model(1n), p), x => x)
+
+def list_array_go(left: Nat, +i: U32, +xs: List<&2, F32>, arr: Array<F32>) -> Array<F32>:
+  match left:
+    case 0n:
+      arr
+    case 1n+q:
+      match xs:
+        case Nil{}:
+          arr
+        case Con{v, rest}:
+          list_array_go(q, (i + 1 : U32), rest, Array.set(F32, arr, i, v))
+
+def list_to_array(+xs: List<&2, F32>) -> Array<F32>:
+  arr = Array.new(F32, TA.cap_depth(List.length(&2, F32, xs)), 0.0)
+  list_array_go(List.length(&2, F32, xs), 0, xs, arr)
+
+
 def init_fill_go(left: Nat, +i: U32, +seed: U32, xs: List<&2, F32>,
   arr: Array<F32>) -> Array<F32>:
   match left:
@@ -489,15 +509,80 @@ def load_bind(r: T.PA<ModelP()>) -> ModelP():
     case T.PA{p, xs, off}:
       p
 
-def init_params() -> ModelP():
+def init_params(+seed: U32) -> ModelP():
   +n = T.Layer.count(ModelP(), X(), Y(), ModelS(), Model(1n))
   z = T.Layer.zeros(ModelP(), X(), Y(), ModelS(), Model(1n))
   xs = dump_bind(List<&2, F32>,
     T.Layer.dump(ModelP(), X(), Y(), ModelS(), Model(1n), z), x => x)
-  arr = init_fill_go(U32.to_nat(n), 0, 12345, xs,
+  arr = init_fill_go(U32.to_nat(n), 0, seed, xs,
     Array.new(F32, TA.cap_depth(U32.to_nat(n)), 0.0))
   load_bind(T.Layer.load(ModelP(), X(), Y(), ModelS(), Model(1n),
     T.Layer.zeros(ModelP(), X(), Y(), ModelS(), Model(1n)), arr, 0))
+
+def load_params(+path: String) -> IO(ModelP()):
+  do IO<ModelP()>:
+    n : U32 <- IO.pure(U32, T.Layer.count(ModelP(), X(), Y(), ModelS(), Model(1n)))
+    bs : List<&2, U32> <- T.read_at(path, 0, (n * 4 : U32))
+    IO.pure(ModelP(), load_bind(T.Layer.load(ModelP(), X(), Y(), ModelS(), Model(1n),
+      T.Layer.zeros(ModelP(), X(), Y(), ModelS(), Model(1n)), list_to_array(T.f32s(bs)), 0)))
+
+def save_params(p: ModelP(), +path: String) -> IO(ModelP()):
+  T.Params.save(~ModelP(), ~X(), ~Y(), ~ModelS(), ~Model(1n), path, p)
+
+def env_str_result(r: Result<&1, &1, U32 & String, String>, +default: String) -> IO(String):
+  match r:
+    case Done{value}:
+      IO.pure(String, value)
+    case Fail{error}:
+      IO.pure(String, default)
+
+def env_str(+name: String, +default: String) -> IO(String):
+  do IO<String>:
+    r : Result<&1, &1, U32 & String, String> <- IO.get_env(name)
+    env_str_result(r, default)
+
+def maybe_u32(-Z: Type, m: Maybe<&2, U32>, k: U32 -> Z, d: Unit -> Z) -> Z:
+  match m:
+    case Some{v}:
+      k(v)
+    case None{}:
+      d(Unit{})
+
+def env_u32_empty(ok: Bool, s: String, +default: U32) -> IO(U32):
+  match ok:
+    case True{}:
+      IO.pure(U32, default)
+    case False{}:
+      maybe_u32(IO(U32), U32.read(s), v => IO.pure(U32, v), u => IO.pure(U32, default))
+
+def env_u32(+name: String, +default: U32) -> IO(U32):
+  do IO<U32>:
+    +s : String <- env_str(name, "")
+    env_u32_empty(String.eq(s, ""), s, default)
+
+def init_or_load_ok(ok: Bool, +path: String, +seed: U32) -> IO(ModelP()):
+  match ok:
+    case True{}:
+      IO.pure(ModelP(), init_params(seed))
+    case False{}:
+      load_params(path)
+
+def init_or_load(+path: String, +seed: U32) -> IO(ModelP()):
+  init_or_load_ok(String.eq(path, ""), path, seed)
+
+def save_if_ok(ok: Bool, tr: T.Train<ModelP()>, +path: String) -> IO(T.Train<ModelP()>):
+  match ok:
+    case True{}:
+      IO.pure(T.Train<ModelP()>, tr)
+    case False{}:
+      match tr:
+        case T.Train{p, g, st, oc, p1, p2, l}:
+          do IO<T.Train<ModelP()>>:
+            saved : ModelP() <- save_params(p, path)
+            return T.Train{saved, g, st, oc, p1, p2, l}
+
+def save_if(tr: T.Train<ModelP()>, +path: String) -> IO(T.Train<ModelP()>):
+  save_if_ok(String.eq(path, ""), tr, path)
 
 def row_bind_rc(~R0: Nat, ~C0: Nat, ~Z: Type, r: TA.MRow<R0, C0>,
   k: TA.Mat<R0, C0> -> List<&2, F32> -> Z) -> Z:
@@ -611,10 +696,14 @@ def finish_train(tr: T.Train<ModelP()>) -> IO(Unit):
 def train_run(+k: Nat, +passes: Nat, +path: String) -> IO(T.Train<ModelP()>):
   do IO<T.Train<ModelP()>>:
     T.OptCfg.check(cfg())
-    p : ModelP() <- IO.pure(ModelP(), init_params())
+    seed : U32 <- env_u32("LOOP_SEED", 12345)
+    load_path : String <- env_str("LOOP_LOAD", "")
+    save_path : String <- env_str("LOOP_SAVE", "")
+    p : ModelP() <- init_or_load(load_path, seed)
     tr : T.Train<ModelP()> <- IO.pure(T.Train<ModelP()>,
       T.Train.new(~ModelP(), ~X(), ~Y(), ~ModelS(), ~Model(1n), cfg(), p))
-    tloop(k, 0, passes, path, tr)
+    tr2 : T.Train<ModelP()> <- tloop(k, 0, passes, path, tr)
+    save_if(tr2, save_path)
 
 def train(+k: Nat, +passes: Nat, +path: String) -> IO(Unit):
   do IO<Unit>:
@@ -659,7 +748,9 @@ def eval_with(p: ModelP(), +passes: Nat, +path: String) -> IO(Unit):
 
 def eval_batch(+passes: Nat, +path: String) -> IO(Unit):
   do IO<Unit>:
-    p : ModelP() <- IO.pure(ModelP(), init_params())
+    seed : U32 <- env_u32("LOOP_SEED", 12345)
+    load_path : String <- env_str("LOOP_LOAD", "")
+    p : ModelP() <- init_or_load(load_path, seed)
     eval_with(p, passes, path)
 
 def eval_tr(tr: T.Train<ModelP()>, +passes: Nat, +path: String) -> IO(Unit):
@@ -673,25 +764,6 @@ def train_eval(+k: Nat, +passes: Nat, +train_path: String, +eval_path: String) -
     eval_tr(tr, passes, eval_path)
 
 # ---- evaluation at scale: every hop's whole sample in one file, one step at a time ----
-
-def params_list(p: ModelP()) -> List<&2, F32>:
-  dump_bind(List<&2, F32>,
-    T.Layer.dump(ModelP(), X(), Y(), ModelS(), Model(1n), p), x => x)
-
-def list_array_go(left: Nat, +i: U32, +xs: List<&2, F32>, arr: Array<F32>) -> Array<F32>:
-  match left:
-    case 0n:
-      arr
-    case 1n+q:
-      match xs:
-        case Nil{}:
-          arr
-        case Con{v, rest}:
-          list_array_go(q, (i + 1 : U32), rest, Array.set(F32, arr, i, v))
-
-def list_to_array(+xs: List<&2, F32>) -> Array<F32>:
-  arr = Array.new(F32, TA.cap_depth(List.length(&2, F32, xs)), 0.0)
-  list_array_go(List.length(&2, F32, xs), 0, xs, arr)
 
 def params_of_array(xs: Array<F32>) -> ModelP():
   load_bind(T.Layer.load(ModelP(), X(), Y(), ModelS(), Model(1n),
@@ -716,7 +788,9 @@ def eval_all_with(p: ModelP(), +passes: Nat, +path: String) -> IO(Unit):
 
 def eval_all_m(+passes: Nat, +path: String) -> IO(Unit):
   do IO<Unit>:
-    p : ModelP() <- IO.pure(ModelP(), init_params())
+    seed : U32 <- env_u32("LOOP_SEED", 12345)
+    load_path : String <- env_str("LOOP_LOAD", "")
+    p : ModelP() <- init_or_load(load_path, seed)
     eval_all_with(p, passes, path)
 
 def eval_all_tr(tr: T.Train<ModelP()>, +passes: Nat, +path: String) -> IO(Unit):

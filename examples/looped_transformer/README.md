@@ -37,18 +37,40 @@ article:
 2,000 steps, 128 puzzles per hop, the same data for both arms. The default
 model is the no-convolution `KVL`; the convolution experiment is in the report.
 
-| arm | passes | layer runs | wall | final loss | seen 1-8 | unseen 9-12 |
+| arm | passes | layer runs | wall | loss | seen 1-8 | unseen 9-12 |
 |---|---:|---:|---:|---:|---:|---:|
-| plain | 1 | 4 | 108.6 s | 2.0886405 | 16.5% | 18.6% |
-| looped | 4 | 10 | 258.6 s | 2.2999907 | 10.3% | 10.7% |
+| plain | 1 | 4 | 108.6 s | 2.3554 ± 0.1098 | 16.31% ± 2.02 | 17.12% ± 1.08 |
+| looped | 4 | 10 | 258.6 s | 2.3252 ± 0.0412 | 11.20% ± 2.40 | 12.96% ± 3.16 |
 
-Both arms are below the 25% chance line at one hop (plain 20.3%, looped
-10.2%) and have not learned the task. With the convolution enabled, plain
-reached 15.7% / 16.6% and looped 9.3% / 10.0% at 1073.9 s and 3052.4 s; it did
-not help. An earlier `RMSNormOne` lane is superseded because its nonzero
-`zeros` also seeded the optimizer state. The exact commands, run ids, per-hop
-tables and all lanes are in
-[`results/looped-transformer/REPORT.md`](../../../results/looped-transformer/REPORT.md).
+The loss and accuracy columns are mean ± std over seeds 0, 1 and 2; the wall
+times are the earlier idle single runs, not the seed sweep. Plain is ahead by
+about five points seen and four points unseen, with overlapping seed ranges at
+the edge. Both are below the 25% chance line at one hop (plain 16.9%, looped
+8.3%). The looped test-time pass sweep is flat from 1 to 16 passes. The
+convolution experiment is in the report; it did not help.
+
+## Ablation harness
+
+`reference/run_ablation.py` is the controlled run: each variant/seed trains
+once, saves its parameters, then evaluates the saved weights at every requested
+pass count.
+
+```sh
+BEND_MEM=6G scripts/bend-guard.sh make session TASK=looped-ablation \
+  CMD="make looped-ablation BUILD=1 STEPS=2000 SEEDS=0,1,2"
+```
+
+It writes `summary.csv`, `summary.json` and `aggregate.json` under `OUT`
+(default `/tmp/opencode/looped-ablation`), with per-hop seen/unseen means and
+mean ± std over seeds. The binary reads three environment variables:
+`LOOP_SEED` (initialization seed), `LOOP_SAVE` (checkpoint path after training)
+and `LOOP_LOAD` (checkpoint before training or evaluation). The checkpoint is
+the flat parameter array in `T.Layer` order.
+
+Plain trains at one pass; looped trains at `--train-passes` (default 4) and is
+evaluated at `--eval-passes` (default `1,2,4,6,8,12,16`). The deep arm is not
+in the harness yet: it needs a ten-block parameter type, which the current
+shared-middle model does not have.
 
 ## Layout
 

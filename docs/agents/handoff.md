@@ -52,12 +52,22 @@ five gates are `unavailable` there.
 
 **Default model: no short convolution.** Build run 441, 51.7 s. The published
 `T.RMSNorm` is used and every zero-initialized parameter is uniform in
-`[-0.5, 0.5)`. The default lane is runs 340/341:
+`[-0.5, 0.5)`. The multi-seed ablation (run 452, three seeds, 2,000 steps,
+128 puzzles/hop) is in `results/looped-transformer/ablation/`:
 
-| arm | run | wall | final loss | seen 1-8 | unseen 9-12 | hop 1 |
-|---|---|---:|---:|---:|---:|---:|
-| plain, 1 pass | 340 | 108.6 s | 2.0886405 | 16.5% | 18.6% | 20.3% |
-| looped, 4 passes | 341 | 258.6 s | 2.2999907 | 10.3% | 10.7% | 10.2% |
+| variant | run | loss | seen 1-8 | unseen 9-12 | hop 1 |
+|---|---|---|---:|---:|---:|
+| plain, 1 pass | 340 | 2.3554 ± 0.1098 | 16.31% ± 2.02 | 17.12% ± 1.08 | 16.93% ± 1.63 |
+| looped, 4 passes | 341 | 2.3252 ± 0.0412 | 11.20% ± 2.40 | 12.96% ± 3.16 | 8.33% ± 1.63 |
+
+Plain is ahead by about five points seen and four unseen; the seed ranges
+overlap at the edge. The looped test-time pass sweep (1,2,4,6,8,12,16) is flat
+at seen 11.2–11.8% / unseen 12.9–13.7%. The harness is
+`examples/looped_transformer/reference/run_ablation.py`; the binary reads
+`LOOP_SEED`, `LOOP_SAVE` and `LOOP_LOAD`, and a save/load round trip
+reproduced the same 192 accuracy lines. The harness wall times were measured
+under heavy unrelated load and are not a benchmark. A deep arm is still
+absent, so looping and extra compute are not fully separated.
 
 **Short-convolution experiment, not default.** The parity-gated layer
 (`0.017x`, run 425) was enabled in `KVL` and measured cleanly after the

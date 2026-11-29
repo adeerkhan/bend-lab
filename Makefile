@@ -7,8 +7,11 @@ BEND := $(or $(BEND_BIN),$(HOME)/.bend/bin/bend)
 
 BEND_VERSION := 2.0.38
 BEND_REF := ../bend-ref
+LOOP_STEPS ?= 2000
+LOOP_SEEDS ?= 0,1,2
+LOOP_OUT ?= /tmp/opencode/looped-ablation
 
-.PHONY: setup check check-ci check-long check-dit check-dit-denoiser check-dit-real check-dit-full laws sync-bend clean lint env env-check release experiment experiments results report trace dash dashboard session unet-metric unet-record unet-record-four unet-sample mamba3-bench mamba3-layer mamba3-step mamba3-train-curve mamba3-varlen mamba3-gqa mamba3-outnorm mamba3-deep mamba3-lanes mamba-bf16-curve mamba3-cases mamba3-fd mamba3-state mamba3-wrap mamba3-clamps mamba3-canfail mamba3-det record-compat oracle-boundary lane-matrix pages mamba3-tiny-data mamba-vit-emb mamba-vit-fwd mamba-vit-bwd mamba-vit-train glm-step glm-block-step glm-lin-block glm-decode glm-h192-step batch peaks bounds bench plumbing bench-mamba-tiny bench-ab bend-smoke bend-side bend-latest flow flow64 doctor figures select plots sweep sweep-agent
+.PHONY: setup check check-ci check-long check-dit check-dit-denoiser check-dit-real check-dit-full laws sync-bend clean lint env env-check release experiment experiments results report trace dash dashboard session unet-metric unet-record unet-record-four unet-sample looped-ablation mamba3-bench mamba3-layer mamba3-step mamba3-train-curve mamba3-varlen mamba3-gqa mamba3-outnorm mamba3-deep mamba3-lanes mamba-bf16-curve mamba3-cases mamba3-fd mamba3-state mamba3-wrap mamba3-clamps mamba3-canfail mamba3-det record-compat oracle-boundary lane-matrix pages mamba3-tiny-data mamba-vit-emb mamba-vit-fwd mamba-vit-bwd mamba-vit-train glm-step glm-block-step glm-lin-block glm-decode glm-h192-step batch peaks bounds bench plumbing bench-mamba-tiny bench-ab bend-smoke bend-side bend-latest flow flow64 doctor figures select plots sweep sweep-agent
 
 setup:            ## Bend, Lean and the Python venv
 	scripts/setup.sh
@@ -189,6 +192,11 @@ unet-record-four: ## register a --four run (UNET_RUN=... UNET_TASK=...)
 
 unet-sample:    ## inference only: 64 Euler draws from a checkpoint (CKPT=...), then the gate
 	bash scripts/unet_sample.sh
+
+looped-ablation:  ## plain/looped seeds and pass sweep (LOOP_STEPS=2000, LOOP_SEEDS=0,1,2, BUILD=1)
+	$(PY) examples/looped_transformer/reference/run_ablation.py \
+	  --steps $(LOOP_STEPS) --seeds $(LOOP_SEEDS) \
+	  --out $(LOOP_OUT) $(if $(BUILD),--build,)
 
 validate:         ## one gate: env-check, the cheap gate, the full gate, the smoke (QUICK=1, LONG=1)
 	QUICK=$(QUICK) LONG=$(LONG) scripts/validate.sh $(ARGS)

@@ -1,5 +1,26 @@
 # Notes
 
+## 2026-11-29 — looped multi-seed ablation harness
+
+- The looped binary now reads `LOOP_SEED`, `LOOP_SAVE` and `LOOP_LOAD`.
+  `train_run` loads a checkpoint or initializes from the seed, saves the flat
+  parameter array after training, and `eval_all` can load it. A save/load round
+  trip reproduced the same 192 accuracy lines exactly.
+- `examples/looped_transformer/reference/run_ablation.py` trains each
+  variant/seed once, saves, and evaluates at `1,2,4,6,8,12,16` passes. Run 452:
+  three seeds, 2,000 steps, 128 puzzles per hop. Summaries are in
+  `results/looped-transformer/ablation/`.
+- Plain: loss 2.3554 ± 0.1098, seen 16.31% ± 2.02, unseen 17.12% ± 1.08,
+  hop 1 16.93% ± 1.63. Looped: loss 2.3252 ± 0.0412, seen 11.20% ± 2.40,
+  unseen 12.96% ± 3.16, hop 1 8.33% ± 1.63. Plain is ahead by about five points
+  seen and four unseen; the seed ranges overlap at the edge.
+- The looped pass sweep is flat: seen 11.2–11.8%, unseen 12.9–13.7% from 1
+  through 16 passes. More test-time loops do not help, as in burn-lab.
+- The harness wall times were measured under heavy unrelated load and are not
+  a benchmark; the idle single-run timings remain 108.6 s plain and 258.6 s
+  looped. A deep arm is still absent, so looping and extra compute are not yet
+  fully separated.
+
 ## 2026-11-29 — agent GPU guide
 
 - Added `docs/agents/gpu.md`, linked from `AGENTS.md` and the README's GPU
