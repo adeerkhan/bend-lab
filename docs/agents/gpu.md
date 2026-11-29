@@ -67,7 +67,9 @@ BEND_MEM=9G scripts/bend-guard.sh bend program.bend -o /tmp/program
 With a full toolkit and a working `clang`:
 
 ```sh
-CUDA_HOME=/usr/local/cuda bend program.bend -o /tmp/program
+export CUDA_HOME=/usr/local/cuda
+export LD_LIBRARY_PATH="$CUDA_HOME/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+bend program.bend -o /tmp/program
 /tmp/program +RTS --gpu on -RTS
 /tmp/program +RTS --gpu off -RTS     # same binary on the host threads
 ```
