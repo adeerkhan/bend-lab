@@ -40,6 +40,14 @@ Hosted workflow `46236948263` (`9aa3629`, default no-convolution model plus the
 provisions every fixture; the five CUDA/Triton gates are reported
 `unavailable`; the three long references run in the second job.
 
+### GPU
+
+Read `docs/agents/gpu.md` before any CUDA build, GPU gate or device timing. It
+records the `CUDA_HOME`/`lib64` NVRTC layout, the `.venv-rf` split, the
+`--gpu on/off` runtime, the five CUDA gates, and the lane rules. This machine's
+CUDA package is `~/.local/cuda-nvrtc`; the hosted CI runner has no GPU, so those
+five gates are `unavailable` there.
+
 ### Looped transformer: current state
 
 **Default model: no short convolution.** Build run 441, 51.7 s. The published

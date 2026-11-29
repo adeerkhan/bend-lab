@@ -234,6 +234,10 @@ README figures are generated from those result files with `make figures`.
 
 ## The GPU lane
 
+The practical guide for agents is [`docs/agents/gpu.md`](docs/agents/gpu.md):
+the CUDA environment, the NVRTC build, the five CUDA gates and the lane rules.
+The pins are:
+
 `bend.toml` pins `bendtorch@2.1.0.0`, `bendtorch-gpu@2.1.0.0`,
 `bend-ml-tensor-array@0.1.20.0` and `bend-ml-tensor-gpu@0.1.5.2` (the array
 and GPU versions BendTorch 2.1.0.0 itself imports). The ViT builds

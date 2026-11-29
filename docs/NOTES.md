@@ -1,5 +1,16 @@
 # Notes
 
+## 2026-11-29 — agent GPU guide
+
+- Added `docs/agents/gpu.md`, linked from `AGENTS.md` and the README's GPU
+  section. It covers `CUDA_HOME`, the `lib64` NVRTC path, the LLVM library path,
+  the CPU/CUDA venv split, the `--gpu on/off` runtime, the five CUDA gates, the
+  `unavailable` status on a CPU runner, the lane rules, and the known failure
+  modes (`libnvrtc.so.13`, missing clang, CPU venv at `.venv-rf`).
+- No code, gate or package version changed. The guide records the current pins:
+  `bendtorch@2.1.0.0`, `bendtorch-gpu@2.1.0.0`,
+  `bend-ml-tensor-array@0.1.20.0`, `bend-ml-tensor-gpu@0.1.5.2`.
+
 ## 2026-11-28 — `RMSNormOne` corrupted the optimizer state; reverted
 
 - `RMSNormOne` returned 1 from `zeros` so the norm gains would initialize to
