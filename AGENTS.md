@@ -43,6 +43,23 @@ engine. The only models that live here are gradient-free baselines.
   - `docs/agents/upstream.md`: every issue and pull request filed upstream, with
     its state and what it asks.
 
+## This machine
+
+- **It has CUDA.** An RTX 5060 Laptop (driver 620.70.06) with the NVRTC package
+  in `~/.local/cuda-nvrtc`, not `/usr/local/cuda`. A bare `bend` says "no CUDA
+  toolkit" because it looks only at `$CUDA_HOME`, `$CUDA_PATH`, `/usr/local/cuda`
+  and `/opt/cuda`: that is a missed path, not a missing GPU, and no report may
+  say this machine has no CUDA. Export
+  `CUDA_HOME="$HOME/.local/cuda-nvrtc"` and
+  `LD_LIBRARY_PATH="$CUDA_HOME/lib64:$HOME/.local/lib/llvm22"` (the `clang`
+  wrapper needs the second; without it bend says "found clang, which fails
+  --version"). `bend-lab/docs/agents/gpu.md` has the details and the gates.
+- Bend is pinned to **2.0.40**; the pinned build is `~/.bend-side/2.0.40/.bend`
+  on this machine, while `~/.bend/bin/bend` is 2.0.38, so a bare `make` here
+  runs the wrong toolchain unless `PATH` names 2.0.40 first.
+- `/tmp` is a tmpfs holding a few GB: keep `TMPDIR` off it for builds
+  (`TMPDIR=<repo>/.scratch/tmp`) or the machine runs out of memory.
+
 ## How an agent works here
 
 1. **Read, in this order**: this file, `docs/agents/handoff.md`, the issue the

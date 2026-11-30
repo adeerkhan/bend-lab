@@ -38,8 +38,13 @@ ls "$CUDA_HOME/include/nvrtc.h" "$CUDA_HOME/lib64/libnvrtc.so" "$CUDA_HOME/lib64
 
 ## Environment
 
-On the machine this lab was developed on, the CUDA pieces are an NVRTC package
-unpacked into `~/.local/cuda-nvrtc`, not a full toolkit:
+**This machine has CUDA.** Not a full toolkit, but the NVRTC package in
+`~/.local/cuda-nvrtc` (RTX 5060 Laptop, driver 620.70.06). A bare `bend` finds
+no toolkit and says so, because it looks only at `$CUDA_HOME`, `$CUDA_PATH`,
+`/usr/local/cuda` and `/opt/cuda`; that message is a missed search path, never
+evidence that the machine has no GPU. Never write "this machine has no CUDA
+toolkit". The Makefile's `CUDA_CANDIDATES` already lists this package, so
+`make gpu` finds it; a bare `bend` needs the variables exported:
 
 ```sh
 export CUDA_HOME="$HOME/.local/cuda-nvrtc"
@@ -50,7 +55,11 @@ export BEND_LIB="$PWD/.bend/env"
 
 - `lib64`, not `lib`: the package stores `libnvrtc.so.13` in `lib64`.
 - `~/.local/lib/llvm22` is needed here because the `clang` wrapper on PATH
-  looks for its LLVM libraries there. Without it Bend reports "no clang".
+  looks for its LLVM libraries under `~/opt/llvm-tree`, which does not hold
+  `libLLVM.so.22.1`. Without it Bend reports "found clang, which fails
+  --version" — a path problem, not a missing compiler. The Makefile's
+  `LD_LIBRARY_PATH=$(CUDA_LIB)` alone is therefore not enough on this machine:
+  export both, as above, when running a device gate by hand.
 - `BEND_LIB` selects the workspace's pinned packages; `bendenv run -- bend ...`
   does the same through the lockfile.
 - A full toolkit (`/usr/local/cuda`) also works; point `CUDA_HOME` there.
