@@ -44,6 +44,15 @@ or a flat-parameter wrapper (P is one `Mat`; each block is reconstructed with
 `Layer.load` at an offset and the gradient stored back the same way). The
 second is the robust route and reuses each block's own closures.
 
+I tried the first route on 2026-12-01: generated `DN0..DN7` with the eight-fold
+`Two<BlockP, ...>` and `Two<BlockS(), ...>` types spelled out, then rewrote the
+model's typed helpers (`init_params`, `dump_bind`, `load_bind`, `train_run`) to
+use them. It still fails at `Layer.dump` with expected and observed eight-fold
+types that print identically — Bend does not accept the two spellings as the
+same type in that argument position. A template Nat in the type function is
+also refused (`match ~k` cannot infer). So do not retry type substitution:
+write the flat-parameter wrapper.
+
 ## 2026-11-29 — deep arm blocked by the compiler's 247-arity limit (superseded)
 
 - `Deep2`, `Deep4` and `Deep6` compositions of `Block` type-check. A
