@@ -32,6 +32,18 @@ cgroup: 92,736 / 113,344 / 133,952 / 175,168 cells respectively (one block is
 The equal-application control is `Deep(8n)`: four looped passes apply two
 blocks eight times, and the control applies eight separate blocks once each.
 
+**Building is not the same as training it.** Substituting the model's helpers
+(`init_params`, `dump`, `load`, `train_run`) to take the deep parameter type
+typechecks when the type is written recursively, but then fails at the
+`Layer.dump`/`Layer.load` call sites: Bend does not treat the recursive type
+function and its unfolded `Two<...>` form as the same type in an explicit type
+argument. A template Nat in the type function is refused (a `match` on `~k`
+cannot infer). So the training harness still needs one of two spellings: a
+script-generated explicit eight-fold `Two` type repeated at every call site,
+or a flat-parameter wrapper (P is one `Mat`; each block is reconstructed with
+`Layer.load` at an offset and the gradient stored back the same way). The
+second is the robust route and reuses each block's own closures.
+
 ## 2026-11-29 — deep arm blocked by the compiler's 247-arity limit (superseded)
 
 - `Deep2`, `Deep4` and `Deep6` compositions of `Block` type-check. A

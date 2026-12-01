@@ -94,8 +94,11 @@ change: `Layer.zeros` is also the optimizer and gradient identity.
 
 1. The **deep arm is unblocked** (2026-12-01): the 247-arity error came from an
    unrolled `Seq.at` spelling. A recursive `Deep(k : Nat)` builds at k=8, 10, 12
-   and 16 under a 3 GB cgroup (92,736 cells at k=8). The next step is to train
-   `Deep(8n)` as the equal-application control against four looped passes.
+   and 16 under a 3 GB cgroup (92,736 cells at k=8). Wiring it into the training
+   helpers still needs a spelling: recursive type functions are not accepted as
+   explicit type arguments at `Layer.dump`/`Layer.load`. Use a flat-parameter
+   wrapper (P is one Mat, blocks reconstructed with `Layer.load` at offsets),
+   then train the eight-block control against four looped passes.
 2. Add the learned `keep`/`let_in` gate and a true per-head Q/K norm. This is
    blocked on the BendTorch initializer API merging (open PR #50): `Layer.zeros` is also the optimizer
    and gradient identity, so gain-of-one and fan-in cannot be expressed
