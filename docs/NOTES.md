@@ -12,7 +12,27 @@
   247-arity limit, so the report says so instead of treating looped as “more
   compute”.
 
-## 2026-11-29 — deep arm blocked by the compiler's 247-arity limit
+## 2026-12-01 — the deep arm was blocked by a spelling, not the compiler
+
+The "arity over 247" wall came from writing `Deep8`/`Deep10` as *unrolled*
+`T.Seq.at` expressions with all the nested parameter types spelled out at one
+call site. A recursive definition over a Nat count builds instead:
+
+```bend
+def Deep(k: Nat) -> T.Layer<DeepP(k), A(D()), A(D()), DeepS(k)>:
+  match k:
+    case 0n: Block()
+    case 1n+q: T.Seq.at(BlockP, DeepP(q), A(D()), A(D()), A(D()),
+                       BlockS(), DeepS(q), Block(), Deep(q))
+```
+
+Bend 2.0.40 checks and builds `Deep(8n)` through `Deep(16n)` under a 3 GB
+cgroup: 92,736 / 113,344 / 133,952 / 175,168 cells respectively (one block is
+11,584 cells). So no flat-parameter layer and no compiler change is needed.
+The equal-application control is `Deep(8n)`: four looped passes apply two
+blocks eight times, and the control applies eight separate blocks once each.
+
+## 2026-11-29 — deep arm blocked by the compiler's 247-arity limit (superseded)
 
 - `Deep2`, `Deep4` and `Deep6` compositions of `Block` type-check. A
   `Deep6` layer alone builds and reports 61,824 parameters.

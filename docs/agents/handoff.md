@@ -92,12 +92,12 @@ change: `Layer.zeros` is also the optimizer and gradient identity.
 
 ### Next, in order
 
-1. The **deep arm is blocked** by Bend 2.0.38's 247-arity limit: `Deep2/4/6`
-   type-check, `Deep6` alone builds (61,824 parameters), but `Deep8`, `Deep10`
-   and the full `ModelDeep` fail with `Error: an arity over 247`. A ten-block
-   control needs a flat-parameter/custom layer or a compiler change.
+1. The **deep arm is unblocked** (2026-12-01): the 247-arity error came from an
+   unrolled `Seq.at` spelling. A recursive `Deep(k : Nat)` builds at k=8, 10, 12
+   and 16 under a 3 GB cgroup (92,736 cells at k=8). The next step is to train
+   `Deep(8n)` as the equal-application control against four looped passes.
 2. Add the learned `keep`/`let_in` gate and a true per-head Q/K norm. This is
-   blocked on a BendTorch initializer API: `Layer.zeros` is also the optimizer
+   blocked on the BendTorch initializer API merging (open PR #50): `Layer.zeros` is also the optimizer
    and gradient identity, so gain-of-one and fan-in cannot be expressed
    through it.
 3. A full-model parity fixture against burn-lab's deterministic weights is the
