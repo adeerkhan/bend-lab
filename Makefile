@@ -10,8 +10,9 @@ BEND_REF := ../bend-ref
 LOOP_STEPS ?= 2000
 LOOP_SEEDS ?= 0,1,2
 LOOP_OUT ?= /tmp/opencode/looped-ablation
+LOOP_DEEP_OUT ?= /tmp/opencode/looped-deep
 
-.PHONY: setup check check-ci check-long check-dit check-dit-denoiser check-dit-real check-dit-full laws sync-bend clean lint env env-check release experiment experiments results report trace dash dashboard session unet-metric unet-record unet-record-four unet-sample looped-ablation smoke mamba3-bench mamba3-layer mamba3-step mamba3-train-curve mamba3-varlen mamba3-gqa mamba3-outnorm mamba3-deep mamba3-lanes mamba-bf16-curve mamba3-cases mamba3-fd mamba3-state mamba3-wrap mamba3-clamps mamba3-canfail mamba3-det record-compat oracle-boundary lane-matrix pages mamba3-tiny-data mamba-vit-emb mamba-vit-fwd mamba-vit-bwd mamba-vit-train glm-step glm-block-step glm-lin-block glm-decode glm-h192-step batch peaks bounds bench plumbing bench-mamba-tiny bench-ab bend-smoke bend-side bend-latest flow flow64 doctor figures select plots sweep sweep-agent
+.PHONY: setup check check-ci check-long check-dit check-dit-denoiser check-dit-real check-dit-full laws sync-bend clean lint env env-check release experiment experiments results looped-deep report trace dash dashboard session unet-metric unet-record unet-record-four unet-sample looped-ablation smoke mamba3-bench mamba3-layer mamba3-step mamba3-train-curve mamba3-varlen mamba3-gqa mamba3-outnorm mamba3-deep mamba3-lanes mamba-bf16-curve mamba3-cases mamba3-fd mamba3-state mamba3-wrap mamba3-clamps mamba3-canfail mamba3-det record-compat oracle-boundary lane-matrix pages mamba3-tiny-data mamba-vit-emb mamba-vit-fwd mamba-vit-bwd mamba-vit-train glm-step glm-block-step glm-lin-block glm-decode glm-h192-step batch peaks bounds bench plumbing bench-mamba-tiny bench-ab bend-smoke bend-side bend-latest flow flow64 doctor figures select plots sweep sweep-agent
 
 setup:            ## Bend, Lean and the Python venv
 	scripts/setup.sh
@@ -197,6 +198,14 @@ looped-ablation:  ## plain/looped seeds and pass sweep (LOOP_STEPS=2000, LOOP_SE
 	$(PY) examples/looped_transformer/reference/run_ablation.py \
 	  --steps $(LOOP_STEPS) --seeds $(LOOP_SEEDS) \
 	  --out $(LOOP_OUT) $(if $(BUILD),--build,)
+
+looped-deep:      ## the eight-block equal-application control (LOOP_DEEP_STEPS=2000, LOOP_DEEP_SEEDS=0,1,2)
+	mkdir -p .scratch
+	$(PY) examples/looped_transformer/deep/make_deep.py
+	BEND_MEM=2G scripts/bend-guard.sh bend .scratch/looped_deep.bend -o .scratch/looped_deep
+	$(PY) examples/looped_transformer/reference/run_ablation.py \
+	  --binary .scratch/looped_deep --variants plain \
+	  --steps $(LOOP_DEEP_STEPS) --seeds $(LOOP_DEEP_SEEDS) --out $(LOOP_DEEP_OUT)
 
 smoke:            ## the staged vit-step task end to end
 	$(PY) reference/experiment.py --task vit-step --seeds 0 \

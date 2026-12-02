@@ -98,11 +98,12 @@ change: `Layer.zeros` is also the optimizer and gradient identity.
    helpers still needs a spelling: recursive type functions are not accepted as
    explicit type arguments at `Layer.dump`/`Layer.load`. Use a flat-parameter
    wrapper (P is one Mat, blocks reconstructed with `Layer.load` at offsets),
-   was implemented and measured locally on 2026-12-01 (3 seeds, 2,000 steps):
+   was implemented and measured on 2026-12-01 (3 seeds, 2,000 steps), and is
+   committed as `examples/looped_transformer/deep/` with `make looped-deep`):
    deep 12.66 seen / 13.80 unseen vs looped 11.20 / 12.96, both below plain
-   four blocks 16.31 / 17.12. Raw evidence in `.local/looped-init/`; the report
-   keeps its banner until the initialiser API is released and the variant is
-   reproducible from a published package.
+   four blocks 16.31 / 17.12. Summaries in `results/looped-transformer/deep/`;
+   the arm builds against the published `bendtorch@2.1.0.0`, so it is
+   reproducible today.
 2. Add the learned `keep`/`let_in` gate and a true per-head Q/K norm. This is
    blocked on the BendTorch initializer API merging (open PR #50): `Layer.zeros` is also the optimizer
    and gradient identity, so gain-of-one and fan-in cannot be expressed

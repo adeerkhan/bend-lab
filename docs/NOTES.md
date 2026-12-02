@@ -3456,4 +3456,4 @@ learned gate, then a 128-puzzle eval matching burn-lab.
 ## 2026-12-01 — equal-application deep control measured locally
 
 - The flat-parameter wrapper builds and trains under a 2 G cgroup; three seeds at 2,000 steps give deep eight 12.66 seen / 13.80 unseen against looped four passes 11.20 / 12.96 and plain four blocks 16.31 / 17.12. Eight independent blocks slightly edge four looped passes (two of three seeds), and plain four beats both on all three: at this budget the looped gap is not explained by extra applications alone.
-- The control is equal-application, not equal-parameter (eight blocks carry four times the stack parameters of two). Evidence and commands are in `.local/looped-init/README.md`; nothing is published until the initialiser API ships.
+- The control is equal-application, not equal-parameter (eight blocks carry four times the stack parameters of two). Code: `examples/looped_transformer/deep/`; `make looped-deep`; summaries in `results/looped-transformer/deep/`.
