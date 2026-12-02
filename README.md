@@ -34,14 +34,14 @@ and the gate is 0.75.
 
 | arm (same data, sampler and starting noise) | DDIM 16 | ancestral 64 | DDIM MSE | ancestral MSE |
 |---|---:|---:|---:|---:|
-| **Bend-ViT** | **0.787** | **0.811** | 0.0598 | 0.0561 |
+| **Bend-ViT** | **0.795** | **0.807** | 0.0576 | 0.0571 |
 | PyTorch, same architecture | 0.790 | 0.779 | 0.0583 | 0.0633 |
 | lucidrains UNet (reference) | 0.932 | 0.940 | 0.0202 | 0.0183 |
 
-The Bend model is within 0.003 of the PyTorch twin on DDIM and ahead of it on
-the ancestral sampler, with the same 4096 starting samples. Its cloud mean and
-standard deviation are 0.2957 / 0.3395 against the data's 0.3076 / 0.3767, and
-4087 of 4096 pixels land in [0, 1].
+The Bend model is ahead of the PyTorch twin by 0.006 on DDIM and 0.028 on the
+ancestral sampler, with the same 4096 starting samples. Its cloud mean and
+standard deviation are 0.2946 / 0.3402 against the data's 0.3076 / 0.3767, and
+4089 of 4096 pixels land in [0, 1].
 
 The gap closed in the training loop, not in the architecture. Bend drew one
 timestep per batch while the reference generated samples one per image, worth +0.36
@@ -52,7 +52,7 @@ comparison is `results/compare/index.html`.
 
 ![ViT loss](docs/assets/figures/loss.webp)
 
-The loss falls from 1.009 to 0.071 over 3000 steps, with a minimum of 0.058.
+The loss falls from 1.009 to 0.074 over 3000 steps, with a minimum of 0.059.
 The frozen probe pins the forward pass, one ancestral step, the 16-step DDIM
 cloud and the eta=0 invariance to the NumPy twin; the legibility gate is 0.75.
 The same task also runs on a dense MLP over real digits, and on two moons with
@@ -72,6 +72,39 @@ loss of 0.886. Its samples have mean 0.049 / -0.048 and standard deviation
 0.610 / 0.675 against the data's 0.000 / 0.000 and 0.577 / 0.659, with 112 of
 128 inside the data's box. A frozen probe and NumPy twin for this example are
 still to be added.
+
+## Looped transformer
+
+![Looping against depth](docs/assets/figures/looped.webp)
+
+A 16-note chain puzzle over twelve hops, after burn-lab's looped transformer:
+four stored blocks (one prelude, two shared middle blocks and one coda), the
+middle two applied `passes` times at run time, answer-only loss. The model is
+`d=32`, four heads, batch 8, FF=64; every arm runs 2,000 steps on three seeds
+and is evaluated on 128 puzzles a hop.
+
+| arm | applications | stack parameters | final loss | seen 1-8 | unseen 9-12 |
+|---|---:|---:|---:|---:|---:|
+| plain, 4 blocks | 4 | 4 × 11,584 | 2.3554 ± 0.1098 | **16.31% ± 2.02** | **17.12% ± 1.08** |
+| looped, 2 × 4 passes | 8 | 2 × 11,584 | 2.3252 ± 0.0412 | 11.20% ± 2.40 | 12.96% ± 3.16 |
+| deep, 8 blocks | 8 | 8 × 11,584 | 2.2966 ± 0.0312 | 12.66% ± 1.33 | 13.80% ± 1.57 |
+
+Four looped passes apply two blocks eight times; the deep arm applies eight
+separate blocks once each, so looping and depth are compared at equal
+application. On this budget looping does not beat equal application (eight
+blocks edge four passes on two of three seeds), and plain four beats both on
+all three: more compute alone does not recover plain accuracy. The control is
+equal-application, not equal-parameter, and three seeds is thin. The looped pass
+sweep is flat from 1 to 16 passes. `results/looped-transformer/REPORT.md` has
+the per-seed numbers, the pass sweep and the fidelity banners; `make
+looped-ablation` and `make looped-deep` reproduce the two tables.
+
+Fidelity: the learned `keep`/`let_in` gate and a per-head Q/K norm are absent,
+the short K/V convolution is parity-gated but not enabled (about 10x the cost,
+no accuracy gain), and every zero parameter starts from a seeded uniform
+including the norm gains. A proper gain-of-one and fan-in initializer is the
+open BendTorch #50; its measurements stay in the local ledger until that API
+ships.
 
 ## Running on your machine
 
@@ -115,6 +148,7 @@ examples/          what is run: one directory per task, with main.bend, README.m
   classification/    knn, logistic, mlp, naive_bayes, naive_bayes_heart, crossval
   diffusion/         two_moons, flow_matching, digits, vit
   transformers/      attention, periodic
+  looped_transformer/ chain puzzle: plain, looped and deep arms, the ablation harness
   unsupervised/      kmeans, pca
 {metrics,hf,datasets,preprocess,split,select,cluster,pipeline,report,generative}/
                    the ten packages published to BendHub
@@ -187,13 +221,14 @@ trace is standard library only: no library support is needed to time our runs.
 
 | example | data | what is checked | result |
 |---|---|---|---|
-| `diffusion/vit` | optdigits, 1024 × 8×8 | legibility of 4096 samples, three arms | **0.787 / 0.811** (torch 0.790 / 0.779) |
+| `diffusion/vit` | optdigits, 1024 × 8×8 | legibility of 4096 samples, three arms | **0.795 / 0.807** (torch 0.790 / 0.779) |
 | `diffusion/digits` | optdigits, 1024 × 8×8 | first loss against the twin, cloud statistics | 1.0039 (twin agrees to 2.9e-8) |
 | `cifar` | cifar10, 256 × 32×32×3 | first loss and data mean against the twin | 1.0014 (twin agrees to 2.5e-5) |
 | `diffusion/two_moons` | two moons, 128 × 2 | loss curve, cloud mean and std | 152.95 → 0.065 |
 | `diffusion/flow_matching` | two moons, 128 × 2 | last-100 loss, sample mean/std, box | 0.886, 112/128 in the box |
 | `transformers/periodic` | periodic 0…7, 32 × 8 | loss and next-token accuracy | 2.359 → 0.002, accuracy 1.00 |
 | `transformers/attention` | synthetic 4 × 8 | every output against NumPy | checksum 1.76295, delta 3.3e-9 |
+| `looped_transformer` | chain puzzle, 12 hops | plain, looped and deep arms, 3 seeds, 128 puzzles a hop | plain 16.31/17.12%, looped 11.20/12.96%, deep 12.66/13.80% |
 | `language/mamba_vit` | MNIST, 160 × 28×28, seed 0 | five training steps against the float64 twin | loss and clipped gradient norm per step at 1e-3, final weights (108 sums of squares) at 1e-3 |
 | `language/mamba3-tiny-lm` | byte corpus, 20 train examples × 128 positions, seed 101/102/20261115, 20 steps | AdamW vs the float32 twin | loss per step at 1e-3, weights at 1e-3, test bits/byte 6.2476 == 6.2476, accuracy 0.3147 == 0.3147 |
 | `classification/crossval` | iris, 150 × 4 | five stratified folds, no leakage | 0.9307 ± 0.006 (sklearn 0.9307) |
@@ -315,8 +350,9 @@ the programs in `examples/` and `reference/` here.
 | Issue | What it found |
 |---|---|
 | [#2150](https://github.com/bendlang/bend/issues/2150) | No sanctioned encoding for evolving state across an online loop; the Mamba-3 work unrolled it by hand. |
-| [#2147](https://github.com/bendlang/bend/issues/2147) | No forward references or mutual recursion. Re-confirmed on 2.0.38 with `mutual.bend` ("an unfilled law is a dead claim"); commented with the HiT recursive-hierarchy case. |
-| [#2146](https://github.com/bendlang/bend/issues/2146) | No record field projection, no match on a local binder, no Data-shared records. Re-confirmed all three on 2.0.38; commented with the HiT router-record case. |
+| [#2147](https://github.com/bendlang/bend/issues/2147) | No forward references or mutual recursion. Re-confirmed on 2.0.38 and 2.0.40 (`mutual.bend`; the message moved from "an unfilled law is a dead claim" to "a def whose body is implemented before the def is used"). oxura's phase-tagged single recursion was reproduced: it runs and prints 33, so a bounded loop no longer needs unrolling, but the general restriction stands. |
+| [#2146](https://github.com/bendlang/bend/issues/2146) | No record field projection, no match on a local binder, no Data-shared records. Re-confirmed on 2.0.38 and 2.0.40. oxura's `type R is Data` was reproduced: it shares a scalar-only record (`+r`, printed 3) and is refused as soon as a field is an `Array` (`expected Data, observed Type`), so the router-record case is still blocked. |
+| [#2362](https://github.com/bendlang/bend/issues/2362) | The checker grows past 6 GB and is killed instead of reporting a record field-count mismatch inside a large template composition; small programs report the same error in 0.15 s. Filed after the looped-transformer build, with the cgroup-measured kills. |
 
 Filed from here: [bend-ml#41](https://github.com/nuxyel/bend-ml/issues/41) asks
 `tensor-array` for a masked scatter-add / segment-mean primitive with forward
@@ -327,7 +363,7 @@ public measurement.
 
 **Open elsewhere, relevant to the HiT/DiT port (not filed from here)**
 
-[#1991](https://github.com/bendlang/bend/issues/1991) `Array.to_list` copies both halves per level (~190 instructions/cell); [#2182](https://github.com/bendlang/bend/issues/2182) `@unsafe` closure reused twice fail-stops on the native lane; [#2038](https://github.com/bendlang/bend/issues/2038) compiler memory at large application scale; [#1623](https://github.com/bendlang/bend/issues/1623) verdict rejects a reused proof with a function field. BendTorch: [#43](https://github.com/nuxyel/BendTorch/issues/43) TTS layers and [#29](https://github.com/nuxyel/BendTorch/issues/29) the Conv2d adjoint law. The old causal-only `Attention` and missing-adaLN blockers for a Bendlang DiT are **resolved**: `FullAttention` is in BendTorch (#20) and the per-image row-wise modulation is built as a `Tile`/`Fork`/`Both`/`Mul2`/`Add2` composition (#19, `demo/adaln_probe.bend`). What remains for a Bendlang **HiT** is a grouped/segmented reduction primitive (masked scatter-add, affinity average linkage, masked group-mean read and the reverse scatter for gradients) — filed as bend-ml#41; the hybrid additionally needs a Mamba/SSM selective-scan layer. CPU reference arms are in `reference/`.
+[#2172](https://github.com/bendlang/bend/pull/2172) proof-bound `Array.get_in` (draft); our `get_returns_array` applies to it for scalar, boxed and struct elements, but a loop still needs a bridge from `fst(read)` to the destructured array, so the depth-witness workaround stands. [#1991](https://github.com/bendlang/bend/issues/1991) `Array.to_list` copies both halves per level (~190 instructions/cell); [#2182](https://github.com/bendlang/bend/issues/2182) `@unsafe` closure reused twice fail-stops on the native lane; [#2038](https://github.com/bendlang/bend/issues/2038) compiler memory at large application scale; [#1623](https://github.com/bendlang/bend/issues/1623) verdict rejects a reused proof with a function field. BendTorch: [#43](https://github.com/nuxyel/BendTorch/issues/43) TTS layers and [#29](https://github.com/nuxyel/BendTorch/issues/29) the Conv2d adjoint law. The old causal-only `Attention` and missing-adaLN blockers for a Bendlang DiT are **resolved**: `FullAttention` is in BendTorch (#20) and the per-image row-wise modulation is built as a `Tile`/`Fork`/`Both`/`Mul2`/`Add2` composition (#19, `demo/adaln_probe.bend`). What remains for a Bendlang **HiT** is a grouped/segmented reduction primitive (masked scatter-add, affinity average linkage, masked group-mean read and the reverse scatter for gradients) — filed as bend-ml#41; the hybrid additionally needs a Mamba/SSM selective-scan layer. CPU reference arms are in `reference/`.
 
 **Closed**
 
@@ -346,7 +382,9 @@ public measurement.
 
 **Pull requests opened from here**
 
-Open, awaiting maintainer review: [bend-ml#40](https://github.com/nuxyel/bend-ml/pull/40) the one-cell `to_list`/`from_list` round trip; [#39](https://github.com/nuxyel/bend-ml/pull/39) `Array.get` returns the array it read; [#38](https://github.com/nuxyel/bend-ml/pull/38) the `Array.get.go` law (opened from this work and still under review). All three pass `--check-only` and `--verdict`, with green CI and no reviews as of 2026-11-22. [BendTorch#45](https://github.com/nuxyel/BendTorch/pull/45) (tryingET's general Conv1d) was reviewed and approved from here; it was not opened by us.
+Open, awaiting maintainer review: [bend-ml#40](https://github.com/nuxyel/bend-ml/pull/40) the one-cell `to_list`/`from_list` round trip (the general round trip is not provable as stated; it needs a size bound), and [BendTorch#50](https://github.com/nuxyel/BendTorch/pull/50) the `Layer.init` initializer beside `zeros`, with `Train.init`, `WithInit`, a gain of one in every norm and 28 assertions across the combinators and the fast/gpu lanes. [BendTorch#49](https://github.com/nuxyel/BendTorch/pull/49) (tryingET's `ConvTranspose1d`) was reviewed from here; it was not opened by us.
+
+Merged on 2026-11-24: [bend-ml#38](https://github.com/nuxyel/bend-ml/pull/38) and [#39](https://github.com/nuxyel/bend-ml/pull/39), `Array.get.go` and `Array.get` returning the array they walked and read; they ship in `bend-ml-tensor-array@0.1.22.0` (bend-ml v1.12.0) and `--verdict` passes with no `@unsafe` and no axioms. Merged on 2026-12-02: [BendTorch#46](https://github.com/nuxyel/BendTorch/pull/46) the `Conv2d` padding guards and [#47](https://github.com/nuxyel/BendTorch/pull/47) `Rewire` promoted into the package. [BendTorch#45](https://github.com/nuxyel/BendTorch/pull/45) (tryingET's general Conv1d) merged on 2026-11-24 after review from here.
 
 Merged: [#1880](https://github.com/bendlang/bend/pull/1880) `Array.get_unchecked`, an `@unsafe` read without the
 wrap mask; [#1845](https://github.com/bendlang/bend/pull/1845) `File.read` fills its buffer instead of answering one
@@ -365,10 +403,11 @@ lane, and the seven diagnostic prototypes
 
 ## Status
 
-`make check-fast` is 33/33. A recorded full-gate log shows 155 ok with 0
-failures; coverage across runs is documented in `docs/agents/handoff.md`, but
-no single uninterrupted green run of the full gate over the latest commits is
-claimed.
+`make validate QUICK=1` passes in 19 s on this machine (run 466: the
+environment check and the cheap gate). The hosted CI is green on the merge
+commit `dfc8f48` (run `46848964771`), with both jobs passing: `make validate`
+in 1h06m and `make check-long` in 52m. The coverage the cheap gate leaves out
+is listed in `docs/agents/handoff.md`.
 
 Each track keeps its own record under `results/`: the diffusion ViT, flow
 matching, CIFAR-10, the flowers U-Net, rectified flow, Mamba-3, MambaViT and
