@@ -44,9 +44,11 @@ def parse(text):
         m = re.search(rf"^{tag}:\s*(.+)$", text, re.M)
         if m:
             clouds[key] = np.array([float(v) for v in m.group(1).split()], dtype=np.float32)
+    steps = re.search(r"^steps: (\d+)$", text, re.M)
     if not losses or not clouds:
         raise SystemExit("no loss lines or no samples: is the run finished? (stdout is buffered)")
-    return losses, float(final.group(1)) if final else losses[-1], vals, clouds
+    return (losses, float(final.group(1)) if final else losses[-1], vals, clouds,
+            int(steps.group(1)) if steps else 0)
 
 
 def loss_svg(path, losses):
@@ -96,7 +98,7 @@ def main():
     if len(sys.argv) < 2:
         raise SystemExit(__doc__.strip().splitlines()[2].strip())
     text = open(sys.argv[1]).read()
-    losses, final, vals, clouds = parse(text)
+    losses, final, vals, clouds, printed_steps = parse(text)
     # the step-0 loss is measurable on its own, deterministically (the init is
     # seeded): a 30-step run's first print is exactly it, so `VIT_FIRST_LOG`
     # lets a long run's report carry it even if that run was built before the
@@ -116,7 +118,7 @@ def main():
     run = {
         "task": "diffusion-vit",
         "program": "examples/diffusion/vit/main.bend",
-        "steps": int(os.environ.get("VIT_STEPS", 0) or 0),
+        "steps": int(os.environ.get("VIT_STEPS") or printed_steps or 0),
         "loss_points": len(losses),
         "curve": losses,
         "first_loss": losses[0],
@@ -158,7 +160,7 @@ sampled by the 16-step DDIM walk with the clamped start.
 | first loss | {losses[0]:.6f} |
 | final loss | {final:.6f} (minimum {min(losses):.6f}) |
 | legibility (mean, min, max) | **{m:.3f}**, {lo:.3f}, {hi:.3f} |
-| steps | {run['steps']} (the comparison's arms train 3000) |
+| steps | {run['steps'] or 'unavailable'} |
 | cloud mean / std | {run['cloud']['mean']:+.4f} / {run['cloud']['std']:.4f} (data {DATA_MEAN:.4f} / {DATA_STD:.4f}) |
 | pixels in [0,1] | {unit}/{len(clouds["ddim"])} |
 | nearest-digit MSE | {run["nearest_mse"].get("ddim", float("nan")):.4f} (uniform noise 0.266) |

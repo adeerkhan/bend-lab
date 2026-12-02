@@ -24,8 +24,8 @@ reference UNet is convolutional; the architectures differ on purpose.</p>
 <table>
 <tr><th>arm</th><th>sampler</th><th>first loss</th><th>final loss</th>
 <th>legibility</th><th>nearest-digit MSE</th><th>cloud mean / std · in [0,1]</th></tr>
-<tr><td>bend-vit <span class=dim>· 3000 train</span></td><td>ddpm (64 steps)</td><td class=num>1.0092</td><td class=num>0.0712</td><td class=num>0.811</td><td class=num>0.0561</td><td class=num>— / — · —/—</td></tr>
-<tr><td>bend-vit <span class=dim>· 3000 train</span></td><td>ddim (16 steps)</td><td class=num>1.0092</td><td class=num>0.0712</td><td class=num>0.787</td><td class=num>0.0598</td><td class=num>— / — · —/—</td></tr>
+<tr><td>bend-vit <span class=dim>· 3000 train</span></td><td>ddpm (64 steps)</td><td class=num>1.0093</td><td class=num>0.0737</td><td class=num>0.807</td><td class=num>0.0571</td><td class=num>+0.292 / 0.355 · 4096/4096</td></tr>
+<tr><td>bend-vit <span class=dim>· 3000 train</span></td><td>ddim (16 steps)</td><td class=num>1.0093</td><td class=num>0.0737</td><td class=num>0.795</td><td class=num>0.0576</td><td class=num>+0.295 / 0.340 · 4089/4096</td></tr>
 <tr><td>torch-vit <span class=dim>· 3000 train</span></td><td>ddpm (64 steps)</td><td class=num>1.4615</td><td class=num>0.0719</td><td class=num>0.779</td><td class=num>0.0633</td><td class=num>+0.270 / 0.336 · 4096/4096</td></tr>
 <tr><td>torch-vit <span class=dim>· 3000 train</span></td><td>ddim (16 steps)</td><td class=num>1.4615</td><td class=num>0.0719</td><td class=num>0.790</td><td class=num>0.0583</td><td class=num>+0.273 / 0.304 · 4096/4096</td></tr>
 <tr><td>lucidrains-unet <span class=dim>· 3000 train</span></td><td>ddpm (64 steps)</td><td class=num>0.9634</td><td class=num>0.0780</td><td class=num>0.940</td><td class=num>0.0183</td><td class=num>+0.284 / 0.352 · 4096/4096</td></tr>

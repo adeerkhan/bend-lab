@@ -1,7 +1,7 @@
 {
   "task": "diffusion-vit",
   "program": "examples/diffusion/vit/main.bend",
-  "steps": 0,
+  "steps": 3000,
   "loss_points": 121,
   "curve": [
     1.0093014,

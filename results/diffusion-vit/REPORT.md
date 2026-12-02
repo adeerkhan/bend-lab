@@ -8,7 +8,7 @@ sampled by the 16-step DDIM walk with the clamped start.
 | first loss | 1.009301 |
 | final loss | 0.073727 (minimum 0.058987) |
 | legibility (mean, min, max) | **0.795**, 0.648, 0.898 |
-| steps | 0 (the comparison's arms train 3000) |
+| steps | 3000 |
 | cloud mean / std | +0.2946 / 0.3402 (data 0.3076 / 0.3767) |
 | pixels in [0,1] | 4089/4096 |
 | nearest-digit MSE | 0.0576 (uniform noise 0.266) |
