@@ -1,0 +1,68 @@
+[
+  {
+    "variant": "plain",
+    "seed": 0,
+    "eval_passes": 1,
+    "kind": "train",
+    "final_loss": 2.326757,
+    "seen": 0.1220703125,
+    "unseen": 0.13671875,
+    "hop1": 0.125,
+    "seconds": 178.0358187870006
+  },
+  {
+    "variant": "plain",
+    "seed": 0,
+    "eval_passes": 1,
+    "kind": "eval",
+    "final_loss": null,
+    "seen": 0.1220703125,
+    "unseen": 0.13671875,
+    "hop1": 0.125,
+    "seconds": 6.238498341001105
+  },
+  {
+    "variant": "plain",
+    "seed": 1,
+    "eval_passes": 1,
+    "kind": "train",
+    "final_loss": 2.2986348,
+    "seen": 0.1416015625,
+    "unseen": 0.154296875,
+    "hop1": 0.1484375,
+    "seconds": 173.88787095600128
+  },
+  {
+    "variant": "plain",
+    "seed": 1,
+    "eval_passes": 1,
+    "kind": "eval",
+    "final_loss": null,
+    "seen": 0.1416015625,
+    "unseen": 0.154296875,
+    "hop1": 0.1484375,
+    "seconds": 6.563356948998262
+  },
+  {
+    "variant": "plain",
+    "seed": 2,
+    "eval_passes": 1,
+    "kind": "train",
+    "final_loss": 2.264379,
+    "seen": 0.1162109375,
+    "unseen": 0.123046875,
+    "hop1": 0.109375,
+    "seconds": 175.02501949499856
+  },
+  {
+    "variant": "plain",
+    "seed": 2,
+    "eval_passes": 1,
+    "kind": "eval",
+    "final_loss": null,
+    "seen": 0.1162109375,
+    "unseen": 0.123046875,
+    "hop1": 0.109375,
+    "seconds": 6.521979868000926
+  }
+]

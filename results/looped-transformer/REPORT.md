@@ -50,6 +50,28 @@ The harness wall times were measured while unrelated jobs saturated the
 machine and are not a benchmark; the idle single-run timings above (108.6 s
 plain, 258.6 s looped) are the timing figures.
 
+### Deep arm: eight blocks applied once each (equal application)
+
+Four looped passes apply two blocks eight times; the control applies eight
+separate blocks once each. It is built by `examples/looped_transformer/deep/`
+from the committed model (only `Body` changes) and run with `make looped-deep`.
+Same seeds, steps, batch and 128-puzzle evaluation; the harness labels the arm
+`plain` because its `passes` argument is ignored by this body.
+
+| arm | applications | stack parameters | final loss | seen 1-8 | unseen 9-12 | hop 1 |
+|---|---:|---:|---:|---:|---:|---:|
+| plain, 4 blocks | 4 | 4 × 11,584 | 2.3554 ± 0.1098 | 16.31% ± 2.02 | 17.12% ± 1.08 | 16.93% ± 1.63 |
+| looped, 2 × 4 passes | 8 | 2 × 11,584 | 2.3252 ± 0.0412 | 11.20% ± 2.40 | 12.96% ± 3.16 | 8.33% ± 1.63 |
+| deep, 8 blocks | 8 | 8 × 11,584 | 2.2966 ± 0.0312 | 12.66% ± 1.33 | 13.80% ± 1.57 | 12.76% ± 1.97 |
+
+Eight independent blocks beat four looped passes on two of three seeds (about
+1.5 points seen) and plain four beats both on all three. On this budget looping
+does not beat equal application, and extra applications do not recover plain
+accuracy: the looped gap is not explained by "more compute" alone. The control
+is equal-application, not equal-parameter (the deep stack carries four times
+the parameters of the two looped blocks), and three seeds is thin. Summaries:
+[`deep/`](deep/).
+
 
 ## Short-convolution experiment (available, not default)
 
@@ -90,6 +112,8 @@ for history only.
 - every zero-initialized parameter, including RMSNorm gains, is uniform in
   `[-0.5, 0.5)`. A proper gain-of-one or fan-in initializer needs a separate
   API: `Layer.zeros` is also the optimizer and gradient identity;
+- the deep arm's result is equal-application but not equal-parameter, and the
+  looped arm remains behind plain on this lane;
 - the Bend arm is `d=32`, batch 8, FF=64. Burn-lab's recorded comparison is
   `d=64`, batch 16, FF=192.
 
