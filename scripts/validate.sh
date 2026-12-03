@@ -60,15 +60,18 @@ stage env-check make env-check || { echo; echo "validate: FAILED:$FAILED"; exit 
 # 2. the cheap gate: the proofs, the frozen references, no @unsafe
 stage check-fast "$PY" reference/check_all.py --fast || { echo; echo "validate: FAILED:$FAILED"; exit 1; }
 
+# 3. the committed README figures against their generator: seconds
+stage figures make figures-check || { echo; echo "validate: FAILED:$FAILED"; exit 1; }
+
 if [ "$QUICK" -eq 1 ]; then
     printf '\nvalidate --quick: %ss, passed\n' "$((SECONDS - START_ALL))"
     exit 0
 fi
 
-# 3. the full gate: the same command CI runs
+# 4. the full gate: the same command CI runs
 stage check make "$CHECK_TARGET" || { echo; echo "validate: FAILED:$FAILED"; exit 1; }
 
-# 4. a staged task end to end against the frozen reference: builds, runs, pages
+# 5. a staged task end to end against the frozen reference: builds, runs, pages
 if [ "$CI_SPLIT" = "1" ]; then
     echo "stage smoke        deferred (reference-long job)"
 else
@@ -76,7 +79,7 @@ else
 fi
 
 if [ "$LONG" -eq 1 ]; then
-    # 5. the long runs: the corpus, the benchmarks, the plumbing split, flow64
+    # 6. the long runs: the corpus, the benchmarks, the plumbing split, flow64
     stage experiments make experiments || true
     stage bench make bench || true
     stage plumbing make plumbing || true

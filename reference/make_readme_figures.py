@@ -12,7 +12,7 @@ import os
 import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "docs", "assets", "figures")
+OUT = os.environ.get("FIGURES_OUT") or os.path.join(ROOT, "docs", "assets", "figures")
 
 BG = "#f2eee7"
 PANEL = "#e9e4db"

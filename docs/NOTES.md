@@ -3494,3 +3494,19 @@ full `make check` on 2026-11-25; that is an unpublished tree and does not move
 the lab's lane. The pin stays at `0.1.20.0` and moves when BendTorch publishes
 a release on the newer array. The README's GPU-lane section, the review table,
 the upstream map and the changelog carry the same decision.
+
+## 2026-12-03 — the README figures now have a regression gate
+
+`reference/check_figures.py` regenerates every figure into a temporary
+directory (`FIGURES_OUT`) and compares the six SVG, six webp and `index.html`
+files with `docs/assets/figures` byte for byte. `make figures-check` runs it;
+the stage joins `make validate` after `check-fast` and a separate `figures`
+workflow runs it on every push and pull request, so the docs path filter cannot
+hide a stale figure. The check needs ImageMagick; the workflow installs it when
+`convert` is absent.
+
+Tamper test: appending one comment line to `loss.svg` produced
+`figures-check: changed loss.svg` and `make` exited non-zero; restoring the file
+made it pass again. `make validate QUICK=1` passed with the new stage (run 487,
+49 s; `figures` 2 s). The check regenerates in a temp directory, so it never
+writes the working tree.

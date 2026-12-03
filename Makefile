@@ -12,7 +12,7 @@ LOOP_SEEDS ?= 0,1,2
 LOOP_OUT ?= /tmp/opencode/looped-ablation
 LOOP_DEEP_OUT ?= /tmp/opencode/looped-deep
 
-.PHONY: setup check check-ci check-long check-dit check-dit-denoiser check-dit-real check-dit-full laws sync-bend clean lint env env-check release experiment experiments results looped-deep report trace dash dashboard session unet-metric unet-record unet-record-four unet-sample looped-ablation smoke mamba3-bench mamba3-layer mamba3-step mamba3-train-curve mamba3-varlen mamba3-gqa mamba3-outnorm mamba3-deep mamba3-lanes mamba-bf16-curve mamba3-cases mamba3-fd mamba3-state mamba3-wrap mamba3-clamps mamba3-canfail mamba3-det record-compat oracle-boundary lane-matrix pages mamba3-tiny-data mamba-vit-emb mamba-vit-fwd mamba-vit-bwd mamba-vit-train glm-step glm-block-step glm-lin-block glm-decode glm-h192-step batch peaks bounds bench plumbing bench-mamba-tiny bench-ab bend-smoke bend-side bend-latest flow flow64 doctor figures select plots sweep sweep-agent
+.PHONY: setup check check-ci check-long check-dit check-dit-denoiser check-dit-real check-dit-full laws sync-bend clean lint env env-check release experiment experiments results looped-deep report trace dash dashboard session unet-metric unet-record unet-record-four unet-sample looped-ablation smoke mamba3-bench mamba3-layer mamba3-step mamba3-train-curve mamba3-varlen mamba3-gqa mamba3-outnorm mamba3-deep mamba3-lanes mamba-bf16-curve mamba3-cases mamba3-fd mamba3-state mamba3-wrap mamba3-clamps mamba3-canfail mamba3-det record-compat oracle-boundary lane-matrix pages mamba3-tiny-data mamba-vit-emb mamba-vit-fwd mamba-vit-bwd mamba-vit-train glm-step glm-block-step glm-lin-block glm-decode glm-h192-step batch peaks bounds bench plumbing bench-mamba-tiny bench-ab bend-smoke bend-side bend-latest flow flow64 doctor figures figures-check select plots sweep sweep-agent
 
 setup:            ## Bend, Lean and the Python venv
 	scripts/setup.sh
@@ -298,6 +298,9 @@ bend-latest:      ## is there a Bend newer than the pin? INSTALL=1 tests it side
 
 bench-ab:         ## A/B two plumbing binaries, shuffled rounds, refused under load (A= B= ROUNDS=)
 	scripts/bench_ab.sh $(A) $(B) $(or $(ROUNDS),5)
+
+figures-check:    ## fail if the committed README figures differ from the generator
+	$(PY) reference/check_figures.py
 
 figures:          ## rebuild the README figures from results/, saved under docs/assets/figures/
 	$(PY) reference/make_readme_figures.py
