@@ -60,7 +60,14 @@ def per_sampler(raw, arm):
                 out[k] = norm(v)
         return out
     if "per_sampler" in raw:
-        return raw["per_sampler"]
+        out = {k: norm(v) for k, v in raw["per_sampler"].items()}
+        # the arm's top-level cloud carries the sample count; both samplers
+        # draw the same 4096 samples, so the count is shared.
+        top_n = (raw.get("cloud") or {}).get("n")
+        if top_n is not None:
+            for v in out.values():
+                v["cloud"]["n"] = v["cloud"].get("n") or top_n
+        return out
     return {}
 
 

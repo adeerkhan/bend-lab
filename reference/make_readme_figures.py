@@ -112,7 +112,7 @@ def legibility():
             body.append(rect(bx, y0 - bh, bar_w, bh, shade, 3, op))
             body.append(text(bx + bar_w / 2, y0 - bh - 10, f"{v:.3f}", 14, INK,
                              anchor="middle", weight="600", family=MONO))
-    body.append(text(L + 8, 118, "solid: DDIM 16    light: ancestral 64", 12,
+    body.append(text(L + 8, 118, "solid: DDIM 16   ·   light: ancestral 64", 12,
                      MUTED))
     save("legibility", frame(W, H, "".join(body)))
 
@@ -150,8 +150,6 @@ def loss():
     mi = min(range(len(curve)), key=lambda i: curve[i])
     mx = L + (mi / n) * pw
     body.append(f'<circle cx="{mx:.1f}" cy="{yv(curve[mi]):.1f}" r="4" fill="{VIO_D}"/>')
-    body.append(text(mx + 8, yv(curve[mi]) - 12, f"min {curve[mi]:.3f}", 13, VIO_D,
-                     family=MONO))
     body.append(text(L + pw / 2, y0 + 44, "training step", 13, MUTED,
                      anchor="middle"))
 
@@ -288,8 +286,61 @@ def plumbing():
     save("plumbing", frame(W, H, "".join(body)))
 
 
+# ---- the looped transformer: plain, looped, deep -----------------------------
+
+def looped():
+    arms = (("plain, 4 blocks", 0.1631, 0.0202, 0.1712, 0.0108, VIO),
+            ("looped, 4 passes", 0.1120, 0.0240, 0.1296, 0.0316, ORANGE),
+            ("deep, 8 blocks", 0.1266, 0.0133, 0.1380, 0.0157, GREEN))
+    body = []
+    card_title(body, "Chain puzzle: looping against depth",
+               "seen (hops 1-8) and unseen (hops 9-12) accuracy, 3 seeds, 2,000 steps, 128 puzzles a hop")
+    W, H = 1200, 560
+    L, R, T, B = 130, 60, 150, 96
+    pw, ph = W - L - R, H - T - B
+    y0 = T + ph
+
+    ymax = 0.30
+
+    def yv(v):
+        return y0 - (v / ymax) * ph
+
+    for tick in (0.0, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30):
+        y = yv(tick)
+        body.append(line(L, y, L + pw, y, GRID, 1))
+        body.append(text(L - 14, y + 5, f"{tick:.2f}", 13, MUTED, anchor="end",
+                         family=MONO))
+    chance = yv(0.25)
+    body.append(line(L, chance, L + pw, chance, RED, 1.5, "6 5", 0.85))
+    body.append(text(L + pw, chance - 9, "chance 0.25", 12, RED, anchor="end"))
+
+    gw = pw / len(arms)
+    bar_w, gap = 92, 18
+    for i, (label, sv, se, uv, ue, color) in enumerate(arms):
+        cx = L + gw * i + gw / 2
+        body.append(text(cx, y0 + 34, label, 15, INK, anchor="middle",
+                         weight="600"))
+        for j, (v, e, op) in enumerate(((sv, se, 1.0), (uv, ue, 0.55))):
+            bx = cx - bar_w - gap / 2 + j * (bar_w + gap)
+            top = yv(v)
+            body.append(rect(bx, top, bar_w, y0 - top, color, 3, op))
+            body.append(line(bx, top, bx + bar_w, top, INK, 1.0, None, 0.35))
+            mid = bx + bar_w / 2
+            body.append(line(mid, yv(v + e), mid, yv(v - e),
+                             INK, 1.2, None, 0.55))
+            body.append(line(mid - 7, yv(v + e), mid + 7, yv(v + e),
+                             INK, 1.2, None, 0.55))
+            body.append(line(mid - 7, yv(v - e), mid + 7, yv(v - e),
+                             INK, 1.2, None, 0.55))
+            body.append(text(mid, yv(v + e) - 10, f"{v:.3f}", 13, INK,
+                             anchor="middle", weight="600", family=MONO))
+    body.append(text(L + 8, 118, "solid: seen   ·   light: unseen   ·   bars: mean, whiskers: one standard deviation",
+                     12, MUTED))
+    save("looped", frame(W, H, "".join(body)))
+
+
 def gallery():
-    names = ["legibility", "loss", "samples", "flow", "plumbing"]
+    names = ["legibility", "loss", "samples", "flow", "plumbing", "looped"]
     items = "".join(
         f'<figure><img src="{n}.svg" alt="{n}"><figcaption>{n}</figcaption></figure>'
         for n in names)
@@ -310,6 +361,7 @@ def main():
     flow()
     plumbing()
     samples()
+    looped()
     gallery()
 
 

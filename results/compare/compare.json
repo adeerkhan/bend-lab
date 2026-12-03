@@ -8,25 +8,39 @@
       "source": "results/diffusion-vit/run.json",
       "train_steps": 3000,
       "loss": {
-        "first": 1.0091865,
-        "final": 0.07115337
+        "first": 1.0093014,
+        "final": 0.07372652
       },
       "samplers": {
         "ddim": {
           "steps": 16,
-          "cloud": null,
-          "legibility": 0.7874875365862705,
+          "cloud": {
+            "mean": 0.2946374714374542,
+            "std": 0.34021493792533875,
+            "min": null,
+            "max": null,
+            "in_unit": 4089,
+            "n": 4096
+          },
+          "legibility": 0.7954577319949998,
           "legibility_min": null,
           "legibility_max": null,
-          "nearest_mse": 0.05977098867948624
+          "nearest_mse": 0.057586788759690886
         },
         "ddpm": {
           "steps": 64,
-          "cloud": null,
-          "legibility": 0.8110061314343021,
+          "cloud": {
+            "mean": 0.2920382022857666,
+            "std": 0.35455963015556335,
+            "min": null,
+            "max": null,
+            "in_unit": 4096,
+            "n": 4096
+          },
+          "legibility": 0.8070410671859711,
           "legibility_min": null,
           "legibility_max": null,
-          "nearest_mse": 0.05612807450888311
+          "nearest_mse": 0.05710063286014519
         }
       }
     },
