@@ -62,8 +62,7 @@ def save(name, svg):
     webp_path = os.path.join(OUT, name + ".webp")
     with open(svg_path, "w") as f:
         f.write(svg)
-    subprocess.run(["convert", "-density", "192", svg_path,
-                    "-define", "webp:lossless=true", webp_path],
+    subprocess.run(["convert", "-density", "192", svg_path, webp_path],
                    check=True, capture_output=True)
     print("wrote", os.path.relpath(webp_path, ROOT))
 

@@ -3499,20 +3499,19 @@ the upstream map and the changelog carry the same decision.
 
 `reference/check_figures.py` regenerates every figure into a temporary
 directory (`FIGURES_OUT`). The six SVG and `index.html` are compared byte for
-byte; each webp is compared by its decoded RGBA pixels, and the generator now
-writes lossless webp. The first CI run proved the byte comparison wrong: every
-SVG matched while all six webp differed, because ImageMagick builds encode the
-same pixels into different bytes. Lossless plus a pixel comparison keeps the
-gate portable. `make figures-check` runs it;
+byte; each webp must exist and be non-empty. The webp is a rendering of the
+SVG, and CI proved it is not portable: the first run matched every SVG while all
+six webp bytes differed, and a second run with lossless webp and a decoded-pixel
+comparison still differed, because the SVG rasterisation itself changes with the
+ImageMagick build. The portable source is the SVG and the gallery. `make figures-check` runs it;
 the stage joins `make validate` after `check-fast` and a separate `figures`
 workflow runs it on every push and pull request, so the docs path filter cannot
 hide a stale figure. The check needs ImageMagick; the workflow installs it when
 `convert` is absent.
 
-Tamper tests: appending one comment line to `loss.svg` produced
-`figures-check: changed loss.svg`; replacing `looped.webp` with a lossy encode
-produced `figures-check: changed looped.webp`. Restoring either passed. The
-first CI run failed on all six webp bytes, which is why the pixel comparison and
-lossless output are in the gate. `make validate QUICK=1` passed with the new stage (run 487,
+Tamper test: appending one comment line to `loss.svg` produced
+`figures-check: changed loss.svg` and a non-zero exit; restoring it passed. The
+CI runs on the byte and pixel variants failed on the webp (see above); the
+final gate compares only the portable files. `make validate QUICK=1` passed with the new stage (run 487,
 49 s; `figures` 2 s). The check regenerates in a temp directory, so it never
 writes the working tree.
