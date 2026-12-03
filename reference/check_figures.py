@@ -19,6 +19,14 @@ GENERATOR = os.path.join(ROOT, "reference", "make_readme_figures.py")
 NAMES = ("legibility", "loss", "samples", "flow", "plumbing", "looped")
 
 
+def rgba(path):
+    """Decode an image to raw RGBA, so a webp is compared by pixels, not bytes."""
+    run = subprocess.run(["convert", path, "rgba:-"], capture_output=True)
+    if run.returncode != 0:
+        raise RuntimeError(run.stderr.decode(errors="replace"))
+    return run.stdout
+
+
 def main():
     if shutil.which("convert") is None:
         print("figures-check: unavailable (ImageMagick `convert` is not on PATH)")
@@ -42,6 +50,11 @@ def main():
             b = os.path.join(tmp, name)
             if not os.path.exists(a) or not os.path.exists(b):
                 missing.append(name)
+            elif name.endswith(".webp"):
+                # ImageMagick builds differ in the webp byte stream; the
+                # figures are written lossless, so the decoded pixels must match.
+                if rgba(a) != rgba(b):
+                    bad.append(name)
             elif not filecmp.cmp(a, b, shallow=False):
                 bad.append(name)
         generated = sorted(f for f in os.listdir(tmp)
