@@ -275,7 +275,12 @@ The pins are:
 
 `bend.toml` pins `bendtorch@2.1.0.0`, `bendtorch-gpu@2.1.0.0`,
 `bend-ml-tensor-array@0.1.20.0` and `bend-ml-tensor-gpu@0.1.5.2` (the array
-and GPU versions BendTorch 2.1.0.0 itself imports). The ViT builds
+and GPU versions BendTorch 2.1.0.0 itself imports). The newer
+tensor-array `0.1.22.0` and tensor-gpu `0.1.5.4` are a different lane: the
+newest published BendTorch release is v2.1.0 (2026-11-12) and it imports
+`0.1.20.0`. A program that mixes the two array versions is refused at check
+time with `expected A.Mat<1n,1n>` against `observed B.Mat<1n,1n>`. The pin
+moves when BendTorch publishes a release on the newer array. The ViT builds
 with eight `LinearNBF` and one `F.Attention`, links `libnvrtc`, and executes on
 an RTX 5060. `nvidia-smi` shows the process with 104 MiB on the card, and the
 frozen values are bit-identical to the CPU lane.
@@ -384,7 +389,7 @@ public measurement.
 
 Open, awaiting maintainer review: [bend-ml#40](https://github.com/nuxyel/bend-ml/pull/40) the one-cell `to_list`/`from_list` round trip (the general round trip is not provable as stated; it needs a size bound), and [BendTorch#50](https://github.com/nuxyel/BendTorch/pull/50) the `Layer.init` initializer beside `zeros`, with `Train.init`, `WithInit`, a gain of one in every norm and 28 assertions across the combinators and the fast/gpu lanes. [BendTorch#49](https://github.com/nuxyel/BendTorch/pull/49) (tryingET's `ConvTranspose1d`) was reviewed from here; it was not opened by us.
 
-Merged on 2026-11-24: [bend-ml#38](https://github.com/nuxyel/bend-ml/pull/38) and [#39](https://github.com/nuxyel/bend-ml/pull/39), `Array.get.go` and `Array.get` returning the array they walked and read; they ship in `bend-ml-tensor-array@0.1.22.0` (bend-ml v1.12.0) and `--verdict` passes with no `@unsafe` and no axioms. Merged on 2026-12-02: [BendTorch#46](https://github.com/nuxyel/BendTorch/pull/46) the `Conv2d` padding guards and [#47](https://github.com/nuxyel/BendTorch/pull/47) `Rewire` promoted into the package. [BendTorch#45](https://github.com/nuxyel/BendTorch/pull/45) (tryingET's general Conv1d) merged on 2026-11-24 after review from here.
+Merged on 2026-11-24: [bend-ml#38](https://github.com/nuxyel/bend-ml/pull/38) and [#39](https://github.com/nuxyel/bend-ml/pull/39), `Array.get.go` and `Array.get` returning the array they walked and read; they ship in `bend-ml-tensor-array@0.1.22.0` (bend-ml v1.12.0) and `--verdict` passes with no `@unsafe` and no axioms. This lab keeps the `0.1.20.0` lane because no published BendTorch release imports the newer array; see **The GPU lane** above. Merged on 2026-12-02: [BendTorch#46](https://github.com/nuxyel/BendTorch/pull/46) the `Conv2d` padding guards and [#47](https://github.com/nuxyel/BendTorch/pull/47) `Rewire` promoted into the package. [BendTorch#45](https://github.com/nuxyel/BendTorch/pull/45) (tryingET's general Conv1d) merged on 2026-11-24 after review from here.
 
 Merged: [#1880](https://github.com/bendlang/bend/pull/1880) `Array.get_unchecked`, an `@unsafe` read without the
 wrap mask; [#1845](https://github.com/bendlang/bend/pull/1845) `File.read` fills its buffer instead of answering one

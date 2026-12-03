@@ -51,14 +51,18 @@ package):
 | tensor-array | `0.1.20.0` | `0.1.20.0` | `0.1.20.0` |
 | tensor-gpu | `0.1.5.2` | `0.1.5.2` | `0.1.5.2` |
 
-The latest tensor-array `0.1.21.0` and tensor-gpu `0.1.5.3` are **not** a lane
+The newer tensor-array `0.1.22.0` and tensor-gpu `0.1.5.4` are **not** a lane
 with BendTorch 2.1.0.0: the trainer imports `0.1.20.0` and `0.1.5.2`, and the
-two `Mat` types are nominally different even with the same shape
-(ISSUE-118). The compatible lane is BendTorch's own closure; the unused
-tensor-fork wildcard was removed because its latest pulls `0.1.21.0`.
+two `Mat` types are nominally different even at the same shape. The older
+`0.1.21.0`/`0.1.5.3` pair was refused for the same reason (ISSUE-118). A
+check-only probe on 2026-12-03 with both aliases at `0.1.20.0` reports `ALL
+PROOFS CHECK` (run 470); replacing one alias with `0.1.22.0` reports
+`expected A.Mat<1n, 1n>`, `observed B.Mat<1n, 1n>` (run 471, Bend 2.0.38).
+The compatible lane is BendTorch's own closure; the unused tensor-fork
+wildcard was removed because its latest pulls a newer array.
 
-The Bend pin remains 2.0.38: it is the installed binary and the Makefile pin.
-2.0.40 needs its own toolchain change.
+The Bend pin remains 2.0.38, installed at `~/.bend-side/2.0.38`; the global
+`~/.bend/bin/bend` is 2.0.40. A bump is its own change with a NOTES entry.
 
 On this lane: `make check-fast` `31/31`, full `make check` `141/141` in
 `34m26 s`, and `make mamba3` PASS. The migration touched 107 `.bend` files

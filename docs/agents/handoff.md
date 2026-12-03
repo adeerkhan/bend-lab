@@ -36,6 +36,15 @@ denoiser comparison. No new model work in this session.
 - Hosted run `46848964771` at `dfc8f48` is green: `make validate` 1h06m,
   `make check-long` 52m.
 
+### Tensor-array pin (2026-12-03)
+
+Resolved: the pin stays at `0.1.20.0`. BendTorch 2.1.0.0 is the newest published
+release and imports `0.1.20.0`; a check-only probe mixing it with `0.1.22.0`
+fails with `expected A.Mat<1n, 1n>`, `observed B.Mat<1n, 1n>` (run 471, Bend
+2.0.38), while the same probe at one version checks (run 470). README, the
+review table, the upstream map and the changelog carry the decision; the
+commands are in `docs/NOTES.md`. The cheap gate passed again at run 472 (20.8 s).
+
 ### Environment
 
 - This machine has an RTX 5060 Laptop; the NVRTC package is
@@ -107,7 +116,9 @@ The deep arm's result is not equal-parameter and three seeds is thin.
 3. The full `make check` was not re-run this session; run it before the next
    release or pin bump. Bend-lab still pins 2.0.38 while BendTorch pins
    2.0.40, so a bump is its own change with a NOTES entry.
-4. The dense patch-matrix convolution stays available. A matrix-threaded
+4. Revisit the tensor-array pin only when BendTorch publishes a release that
+   imports `0.1.22.0`; the unpublished repinned tree is not a lab lane.
+5. The dense patch-matrix convolution stays available. A matrix-threaded
    shift/scale or the released grouped `Conv1d` is the only route to making it
    competitive.
 
