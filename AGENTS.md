@@ -159,9 +159,15 @@ alone.
 - **No gate is loosened.** A config comes down, a tolerance is widened only with
   a measured reason written beside it, and a check is never skipped: a skipped
   check reads exactly like a passing one.
-- **`.local/` is local-only.** Never committed, pushed, linked or quoted. Every
-  finding goes to `bend-lab/.local/issues-hit.md`, rendered by `make issues`;
-  a public issue is written only after the maintainer has the repro.
+- **Every bug is registered in the ledger before moving on.** A crash, a wrong
+  number, a failing gate, a harness trap, a misleading check or a negative
+  experiment goes into `bend-lab/.local/issues-hit.md` with its date, the exact
+  command, the evidence and its state. Run `make issues` to render it as
+  `.local/issues-hit.html`; an unregistered bug is unfinished work, and the
+  rendered page is the list to check before starting the next item.
+- **`.local/` is local-only.** Never committed, pushed, linked or quoted. A
+  public issue is written only after the maintainer has the repro, in its own
+  words.
 - **Read the plan before performance work**: `.local/burn-to-bend-plan.md`.
 - **Heavy builds run under the guard**: `BEND_MEM=9G scripts/bend-guard.sh ...`,
   never a bare `bend -o`.
