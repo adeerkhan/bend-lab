@@ -6,6 +6,17 @@ The **full bendlang/bend list, with the fixing pull request for each issue**, is
 An artifact that this repository fixed itself is not opened upstream. **BendTorch 2.1.0.0 is the lane's target** (`bendtorch@2.1.0.0`,
 tensor-array `0.1.20.0`, tensor-gpu `0.1.5.2`).
 
+## Pin resolution (2026-12-03)
+
+The tensor-array pin stays at `0.1.20.0`. BendTorch 2.1.0.0 is the newest
+published release (`v2.1.0`, 2026-11-12) and it imports `0.1.20.0`. A
+check-only probe mixing `0.1.20.0` with `0.1.22.0` fails with `expected
+A.Mat<1n, 1n>` against `observed B.Mat<1n, 1n>` (run 471, Bend 2.0.38),
+while the same probe with both aliases at `0.1.20.0` checks (run 470). A
+detached BendTorch tree repinned to `0.1.22.0`/`0.1.5.4`/`0.1.7.3` passes the
+full check, but it is not a published release. The pin moves when BendTorch
+publishes a release on the newer array.
+
 ## Live check (2026-11-17)
 
 The statuses below were read from the GitHub API on 2026-11-17, not from the

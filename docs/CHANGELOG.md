@@ -4,6 +4,15 @@ What changed for the people who run the lab. Internal refactors are not listed.
 
 ## Unreleased
 
+### The tensor-array pin stays with the trainer's lane
+
+- The published tensor-array `0.1.22.0` carries the `Array.get` return laws
+  from bend-ml #38/#39, but BendTorch 2.1.0.0 imports `0.1.20.0`. A check-only
+  probe mixing the two versions reports a nominal `Mat` mismatch; the same
+  probe on one version checks. The pin stays at `0.1.20.0` until BendTorch
+  publishes a release on the newer array. The commands and runs are in
+  `docs/NOTES.md`.
+
 ### A Bend looped transformer trains on the chain puzzle
 
 - `examples/looped_transformer/` adds the first Bend arm of the

@@ -3464,3 +3464,33 @@ learned gate, then a 128-puzzle eval matching burn-lab.
 - **The ViT figures were stale, not current.** `results/diffusion-vit/run.json` was re-recorded after the ISSUE-040 token fix (`e6d2b10`, legibility 0.795, final loss 0.0737), but `legibility/loss/samples.webp` still showed the pre-fix run (0.787, 0.071). All three are regenerated, and `reference/compare_vit.py` is re-run so `results/compare/compare.json`, `index.html` and the README table agree: Bend-ViT DDIM 0.795 / ancestral 0.807, MSE 0.0576 / 0.0571, cloud mean/std 0.2946 / 0.3402, 4089/4096 in [0, 1]. The PyTorch and UNet arms were not retrained; their records are unchanged.
 - **The re-record wrote `steps: 0`.** `reference/vit_results.py` only read `VIT_STEPS`, which was not exported for the re-record, while the example prints `steps: N` (`examples/diffusion/vit/main.bend`, the `--steps` default is 3000). `parse()` now reads that line, and `results/diffusion-vit/run.json` and `REPORT.md` are corrected to 3000. The number is the one in the re-record's commit message and the example's default; the loss curve, first loss 1.0093014 and legibility 0.795 are untouched.
 - **What was run.** `make figures` (deterministic: a second run reproduces every webp byte for byte), `reference/compare_vit.py`, and `make validate QUICK=1` (19 s, run 466, passed) with Bend 2.0.38 at `~/.bend-side/2.0.38`. The full `make check` was not re-run this session; the hosted run `46848964771` at `dfc8f48` passed both jobs (`make validate` 1h06m, `make check-long` 52m).
+
+## 2026-12-03 — the tensor-array pin is resolved: 0.1.20.0 stays
+
+The README cites the `Array.get` return laws that ship in tensor-array
+`0.1.22.0`, while `bend.toml` and `bend.lock` stay on `0.1.20.0`. To decide
+whether that is a gap or a lane, a check-only probe imported tensor-array twice
+under aliases `A` and `B` and declared
+`def mixed() -> A.Mat<1n, 1n>: B.Mat.zeros(1n, 1n)`. Both commands ran on Bend
+2.0.38 (`~/.bend-side/2.0.38/bin/bend`) through the dashboard:
+
+    make session TASK=pin-control-2 CMD="$HOME/.bend-side/2.0.38/bin/bend .scratch/pin-probe/control.bend --check-only"
+    make session TASK=pin-candidate-2 CMD="$HOME/.bend-side/2.0.38/bin/bend .scratch/pin-probe/candidate.bend --check-only"
+
+- control (`A` and `B` both `0.1.20.0`): run 470, `ALL PROOFS CHECK`, 0.2 s.
+- candidate (`B` = `0.1.22.0`): run 471, `SOME PROOFS FAIL`, 0.3 s,
+  `expected : A.Mat<1n, 1n>` against `observed : B.Mat<1n, 1n>` at `mixed`.
+  The `Mat` types are nominally different even at the same shape.
+- An earlier shell-quoting mistake lost the file name (run 467), and a first
+  probe used an invalid `IO` body (runs 468/469). Neither is evidence; the two
+  runs above replace them.
+
+`bend.lock` records the reason: `bendtorch@2.1.0.0` depends on tensor-array
+`0.1.20.0`, and `bendtorch-gpu@2.1.0.0` on tensor-array `0.1.20.0` and
+tensor-gpu `0.1.5.2`. The newest published BendTorch release is `v2.1.0`
+(2026-11-12), so no published trainer imports `0.1.22.0`. A detached BendTorch
+tree with its imports repinned to `0.1.22.0` / `0.1.5.4` / `0.1.7.3` passed a
+full `make check` on 2026-11-25; that is an unpublished tree and does not move
+the lab's lane. The pin stays at `0.1.20.0` and moves when BendTorch publishes
+a release on the newer array. The README's GPU-lane section, the review table,
+the upstream map and the changelog carry the same decision.
