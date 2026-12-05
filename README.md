@@ -265,7 +265,11 @@ reference/.venv/bin/python reference/experiment.py --task iris-crossval
 
 Each run writes a report card and a manifest: the git commit, the Bend version,
 every package at its hub hash, the machine, the seed and the tolerances. The
-README figures are generated from those result files with `make figures`.
+README figures are generated from those result files with `make figures`;
+`make figures-check` regenerates them into a temporary directory and fails if
+the committed SVG or gallery differs; each webp must be present. The webp is a
+rendering and is not byte-comparable across ImageMagick builds. It runs inside `make validate` and in the `figures`
+CI job.
 
 ## The GPU lane
 

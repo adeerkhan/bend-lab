@@ -4,6 +4,16 @@ What changed for the people who run the lab. Internal refactors are not listed.
 
 ## Unreleased
 
+### The README figures have a regression gate
+
+- `make figures-check` regenerates every figure into a temporary directory and
+  compares the six SVG and `index.html` byte for byte; each webp must be
+  present. The webp is a rendering of the SVG and differs across ImageMagick
+  builds, so it is not byte- or pixel-compared. A stale figure now fails the
+  cheap gate and the `figures` CI job instead of shipping. `make figures` is
+  still the fix. The check needs ImageMagick (`convert`); the CI job installs it
+  when missing.
+
 ### The tensor-array pin stays with the trainer's lane
 
 - The published tensor-array `0.1.22.0` carries the `Array.get` return laws

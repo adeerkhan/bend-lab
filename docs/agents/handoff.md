@@ -26,7 +26,9 @@ denoiser comparison. No new model work in this session.
 ### Measured on 2026-12-02
 
 - `make figures` writes the six webp files deterministically; a second run
-  reproduces every hash.
+  reproduces every hash. `make figures-check` regenerates into a temp directory
+  and diffs the committed SVG, webp and gallery; it is a stage in
+  `make validate` and the `figures` CI workflow (run 487, 49 s).
 - `reference/compare_vit.py` now reports Bend-ViT DDIM 0.795 / ancestral
   0.807 (MSE 0.0576 / 0.0571), cloud mean/std 0.2946 / 0.3402, 4089/4096 in
   [0, 1]. The PyTorch and UNet arms were not retrained; their records did not
