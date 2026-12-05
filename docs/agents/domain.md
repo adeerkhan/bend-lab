@@ -40,7 +40,7 @@ what the shape rules are, before it reads a line of Bend.
 All of them are one repository: each package is a directory beside this file,
 and `bend.toml` at the root is the workspace that lists them.
 
-The training library is **`bendtorch@1.0.1.0`** (`nuxyel/BendTorch`), which has
+The training library is **`bendtorch@2.1.0.0`** (`nuxyel/BendTorch`), which has
 `Attention`, `RMSNorm`, `Embedding`, `CrossEntropy`, `AdamW` and `Train`. The old `bendtorch-core@0.1.0.0` line and its three examples (`tape`,
 `regression`, `stacks`) were retired on 2026-10-24; nothing imports it. There is no
 `mlbend-linalg`: the tensors and the lemmas are `bend-ml`'s and the kit's.

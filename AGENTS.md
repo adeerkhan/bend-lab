@@ -21,7 +21,7 @@ engine. The only models that live here are gradient-free baselines.
   references, report cards, manifests and the W&B sink.
 - `reference/test_transformer.py`: the trained transformer against its NumPy
   twin; it writes `results/transformer/loss.tsv`, `loss.svg` and `run.json`.
-- The maintained training library is **`bendtorch@1.0.1.0`** (`nuxyel/BendTorch`,
+- The maintained training library is **`bendtorch@2.1.0.0`** (`nuxyel/BendTorch`,
   `upstream/devel`). `bendtorch-core@0.1.0.0` was the old `aaaxn` line; the
   three examples on it were retired on 2026-10-24.
 - `docs/PLAN.md`: the layer, the roadmap and the stop criteria.
