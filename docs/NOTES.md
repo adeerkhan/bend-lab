@@ -3515,3 +3515,61 @@ CI runs on the byte and pixel variants failed on the webp (see above); the
 final gate compares only the portable files. `make validate QUICK=1` passed with the new stage (run 487,
 49 s; `figures` 2 s). The check regenerates in a temp directory, so it never
 writes the working tree.
+
+## 2026-12-05 — two regulariser ideas tested locally, both negative here
+
+Two published ideas were checked before any BendTorch proposal: ANNA
+(activation nearest-neighbour alignment) and RAD (representation-augmented
+diffusion). Both need a representation that carries information the loss can
+use; the probes below test that condition on small Bend tasks.
+
+**ANNA.** A faithful k=1 term was written in plain Bend over a `Mat<32,16>`
+hidden activation: per-dimension batch normalisation, per-sample L2
+normalisation, nearest neighbour chosen from plain values, and the full chain
+rule back to the hidden input. It was checked against a NumPy finite-difference
+reference on a fixed input: `max |analytic - numeric| = 9.4e-10`. Environment:
+Bend 2.0.38 at `~/.bend-side/2.0.38/bin/bend`, BendTorch 2.1.0.0, CPU,
+`BEND_MEM=6G scripts/bend-guard.sh`, every run registered in the dashboard.
+
+- On the `periodic` transformer's post-RMSNorm hidden, the ANNA gradient is
+  exactly zero: the rows normalise to the same vector, so nearest distances are
+  0. Control and ANNA runs (475/476) both printed loss 0.17509587 and accuracy
+  0.875 at 50 steps, while ANNA cost 22.7 s against 4.5 s for the control.
+- A varied token stream produced distinct raw hidden rows but a zero ANNA
+  gradient again: the rows are parallel, so L2 normalisation makes them equal.
+- On a trainable linear hidden, where the gradient is non-zero, ANNA raised
+  cross-entropy on three seeds: 1.2751113 -> 1.2754629, 1.2833458 -> 1.2833998,
+  1.2423109 -> 1.2455772 (runs 481-486), with accuracy unchanged. The term used
+  `lambda * (h - neighbour)` with no pair averaging, so its scale is not the
+  paper's lambda.
+
+**RAD-like three arms.** A local probe on the same periodic task compared
+control, alignment to a frozen target, feedback of that target into the head,
+and both. The frozen target was label-derived (`((r + c) mod 8)/8 - 0.5`), not a
+DINOv2 encoder; feedback was addition, not adaLN; the task was next-token, not
+denoising. All runs used one model, seed, step budget and data.
+
+| arm | lambda | run | loss (CE) | accuracy |
+|---|---:|---:|---:|---:|
+| control | 0 | 490 | 0.17509587 | 0.875 |
+| feedback only | 0 | 492 | 0.17469303 | 0.875 |
+| align | 0.001 | 496 | 0.45628712 | 0.875 |
+| both | 0.001 | 497 | 0.44060645 | 0.875 |
+| align | 0.1 | 502 | 1.9910035 | 0.375 |
+| both | 0.1 | 503 | 1.9645 | 0.25 |
+
+At 200 steps, control 504 printed 0.1737545, feedback 505 0.17364109, and
+both at lambda 0.001 (506) 0.3552904; accuracy stayed 0.875. Alignment
+dominated the task loss; feedback gave a small CE improvement alone and did not
+recover the aligned arms.
+
+**What these numbers do and do not say.** The implementations are correct
+enough to test the mechanism, but these are not reproductions of ANNA or RAD:
+no pretrained semantic encoder, no denoising objective, no gated conditioning,
+no paper-scale step budget, and lambda scales that are not comparable. An
+earlier ANNA sweep contained a recursion that started at index 0 and therefore
+produced a zero term; those runs were discarded. Nothing here justifies a
+BendTorch regulariser PR. A useful follow-up would need a denoising task, a
+semantic frozen target, the existing adaLN composition and a properly gated
+long run. Every bug and negative result from this work is registered in the
+local ledger before the next item, as `AGENTS.md` now requires.
