@@ -64,8 +64,9 @@ record every bug or negative result in the local ledger before moving on.
 
 1. Wait for a maintainer response on #1934 / #2172 / #50. No small patch exists
    for the proof bridge without a Base law or a compiler rule.
-2. If local work resumes, the open item we own is the clean CI missing 31
-   non-flower prerequisites (ledger, high); fix provisioning, not the code.
+2. The clean-CI prerequisite entry is closed: CI run `47318089645` passed every
+   `make validate` stage on a clean runner. The remaining open ledger items are
+   upstream compiler/environment records, not local code work.
 3. A real RAD test would need a denoising task, a semantic frozen encoder,
    adaLN-style conditioning and a long budget. The current negative probes do
    not justify a BendTorch proposal.
