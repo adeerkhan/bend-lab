@@ -25,20 +25,10 @@ B, T, C, CD, KV, HD, SC, EPS = 2, 3, 8, 3, 2, 4, 0.5, 1e-5
 N = B * T
 
 
-def vals(n, start=0):
-    return np.array([((i * 7) % 13 - 6) / 4 for i in range(start, start + n)], dtype=np.float32)
-
-
-def vals2(n, start=0):
-    return np.array([((i * i * 5 + i * 3) % 17 - 8) / 4 for i in range(start, start + n)], dtype=np.float32)
-
-
+from dit_common import vals, vals2
+from dit_common import lin
 def tt(a, r, c, grad=True):
     return torch.tensor(a.reshape(r, c)).requires_grad_(grad)
-
-
-def lin(i, o, s):
-    return tt(vals(o * i, s), o, i), tt(vals(o, s + 40), 1, o)
 
 
 def tile(x):

@@ -28,16 +28,12 @@ import stages
 CACHE = os.path.join(stages.ROOT, "reference/.cache/datasets")
 PROGRAM = """import Base
 
+from checks import check
 def main() -> IO(Unit):
   do IO<Unit>:
     IO.print("step_in_ms: 0")
     IO.print("the dataset failed")
 """
-
-
-def check(name, ok, detail):
-    print(f"{'ok  ' if ok else 'FAIL'} {name}: {detail}")
-    return ok
 
 
 def main():

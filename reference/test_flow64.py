@@ -48,6 +48,7 @@ TOL_STEP = 1e-5
 TOL_EULER = 1e-5
 
 
+from checks import check
 def probe_binary():
     """The probe's binary, rebuilt only when its sources are newer."""
     srcs = [os.path.join(ROOT, p) for p in PROBE_SRC]
@@ -86,11 +87,6 @@ def run_probe():
 
 def maxabs(a, b):
     return float(np.max(np.abs(a.astype(np.float64) - b.astype(np.float64))))
-
-
-def check(name, ok, detail):
-    print(f"{'ok  ' if ok else 'FAIL'} {name}: {detail}")
-    return ok
 
 
 def main():

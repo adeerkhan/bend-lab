@@ -11,8 +11,10 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PY = os.path.join(ROOT, "reference/.venv/bin/python")
-BEND = os.environ.get("BEND_BIN") or os.path.expanduser("~/.bend/bin/bend")
 BEND_PIN = os.environ.get("BEND_PIN") or "2.0.38"
+BEND_SIDE = os.path.expanduser(f"~/.bend-side/{BEND_PIN}/bin/bend")
+BEND = os.environ.get("BEND_BIN") or (BEND_SIDE if os.path.exists(BEND_SIDE)
+                                       else os.path.expanduser("~/.bend/bin/bend"))
 ENV = dict(os.environ, BEND_NO_TELEMETRY="1",
            PATH=os.path.expanduser("~/.elan/bin") + ":" + os.environ["PATH"])
 ENV_DIR = os.path.join(ROOT, ".bend", "env")
@@ -80,7 +82,9 @@ def verdict_ok(out, code=None):
 
 def native_binary(path):
     """Where the built form of a program goes: the interpreter's stack is small."""
-    return os.path.join("/tmp", "mlbend-test-" + path.replace("/", "-").replace(".bend", ""))
+    tmp = os.environ.get("TMPDIR") or os.path.join(ROOT, ".scratch", "tmp")
+    os.makedirs(tmp, exist_ok=True)
+    return os.path.join(tmp, "mlbend-test-" + path.replace("/", "-").replace(".bend", ""))
 
 
 def run(name, cmd, ok_if=None, timeout=1800, env=None):

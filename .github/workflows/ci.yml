@@ -42,9 +42,6 @@ jobs:
       - name: Set up (Bend 2.0.38, Lean 4.34.0, Python venv)
         run: scripts/setup.sh
 
-      - name: ImageMagick for the figure check
-        run: command -v convert || (sudo apt-get update && sudo apt-get install -y imagemagick)
-
       - name: The one gate (env-check, the cheap gate, the full check, the smoke)
         run: make validate
         env:
@@ -110,9 +107,6 @@ jobs:
 
       - name: Set up (Bend 2.0.38, Lean 4.34.0, Python venv)
         run: scripts/setup.sh
-
-      - name: ImageMagick for the figure check
-        run: command -v convert || (sudo apt-get update && sudo apt-get install -y imagemagick)
 
       - name: The long gate (the corpus, the benchmarks, the plumbing split, flow64)
         run: make validate LONG=1

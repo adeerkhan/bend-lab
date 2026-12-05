@@ -23,21 +23,7 @@ SRC = os.path.join(ROOT, "examples/language/mamba3/mamba3_siso.bend")
 TAGS = ["out_v", "y_inner", "y"]
 
 
-def parse(out):
-    tags = {}
-    for line in out.splitlines():
-        if ": " not in line:
-            continue
-        tag, rest = line.split(": ", 1)
-        try:
-            vals = np.fromstring(rest, sep=" ", dtype=np.float32)
-        except Exception:
-            continue
-        if vals.size:
-            tags[tag] = vals
-    return tags
-
-
+from tags import parse
 def build(bin_path, env):
     t0 = time.time()
     p = subprocess.run([BEND, "-o", bin_path, SRC], cwd=ROOT, env=env,

@@ -37,6 +37,7 @@ PROGRAM = os.path.join(ROOT, "examples/diffusion/unet/main.bend")
 BIN = "/tmp/mlbend-up2"
 
 
+from checks import check
 def build():
     if os.path.exists(BIN) and os.path.getmtime(BIN) >= os.path.getmtime(PROGRAM):
         return BIN
@@ -52,11 +53,6 @@ def run():
     if out.returncode != 0:
         raise SystemExit("the up2 probe did not run:\n" + out.stdout[-2000:] + out.stderr[-2000:])
     return out.stdout
-
-
-def check(name, ok, detail):
-    print(f"{'ok  ' if ok else 'FAIL'} {name}: {detail}")
-    return ok
 
 
 def expected_up():

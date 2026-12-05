@@ -36,21 +36,7 @@ SRC = os.path.join(ROOT, "examples/language/mamba3/probe_mamba3_state.bend")
 STEPS = 30
 
 
-def parse(out):
-    tags = {}
-    for line in out.splitlines():
-        if ": " not in line:
-            continue
-        tag, rest = line.split(": ", 1)
-        try:
-            vals = np.fromstring(rest, sep=" ", dtype=np.float32)
-        except Exception:
-            continue
-        if vals.size:
-            tags[tag] = vals
-    return tags
-
-
+from tags import parse
 def main():
     os.makedirs(os.path.join(ROOT, ".scratch"), exist_ok=True)
     env = dict(os.environ)

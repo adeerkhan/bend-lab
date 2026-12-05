@@ -28,6 +28,7 @@ N, DIM, HID, V, T = 64, 8, 32, 260, 64
 SCALE = DIM ** -0.5
 
 
+from twin_ops import rmsnorm
 def load_weights(directory):
     w = {}
     for name, shape in D.shapes():
@@ -35,10 +36,6 @@ def load_weights(directory):
             np.fromfile(os.path.join(directory, name + ".bin"), dtype="<f4").reshape(shape).copy()
         ).requires_grad_(True)
     return w
-
-
-def rmsnorm(x, g):
-    return g * (x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + 1e-6))
 
 
 def rope(x):
