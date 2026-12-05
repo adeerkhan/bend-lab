@@ -3,130 +3,70 @@
 One file, overwritten at the end of every session. A fresh agent reads this
 first, then the issue it names, then `AGENTS.md`.
 
-## 2026-12-02 — the README and figures are current; the deep arm landed
+## 2026-12-05 — all bend-lab PRs merged; the ANNA/RAD probes are negative
 
 ### Goal
 
-Keep the published README and its figures equal to the committed evidence:
-the looped-transformer arm, the corrected ViT record, and the four-arm
-denoiser comparison. No new model work in this session.
+Keep the published corpus and its figures equal to the committed evidence, and
+record every bug or negative result in the local ledger before moving on.
 
 ### Landed on `main`
 
-- `dfc8f48` — the eight-block equal-application control (`examples/looped_transformer/deep/`,
-  `make looped-deep`, summaries in `results/looped-transformer/deep/`). It
-  builds against the published `bendtorch@2.1.0.0`, so it reproduces today.
-- `results/diffusion-vit/` carries the ISSUE-040 re-record (`e6d2b10`):
-  legibility 0.795, first loss 1.0093014, final 0.0737, minimum 0.0590.
-- This session's branch adds the looped-transformer README section and
-  `docs/assets/figures/looped.webp`, regenerates the legibility, loss and
-  sample figures from the current `run.json`/`compare.json`, and re-runs the
-  three-arm comparison from each arm's own record.
+- `55a340e` (#20) — README and figures refreshed: looped-transformer section,
+  `looped.webp`, current ViT numbers (legibility 0.795 / 0.807, loss 1.009 →
+  0.074, minimum 0.059), steps field repaired to 3000, three-arm comparison
+  re-summarised.
+- `ec96c07` (#21) — tensor-array pin resolved: stay on `0.1.20.0` because
+  BendTorch 2.1.0.0 imports it and no published BendTorch release imports
+  `0.1.22.0`.
+- `ee2e853` — `AGENTS.md` now requires every bug to be registered in
+  `.local/issues-hit.md` and rendered with `make issues` to
+  `.local/issues-hit.html` before the next task.
+- `0411b27` (#22) — `make figures-check` plus a `figures` CI workflow. It
+  regenerates into `FIGURES_OUT`, compares the six SVG and `index.html` byte for
+  byte, and requires the six webp to exist. Webp bytes and pixels are not
+  portable across ImageMagick builds, so they are deliberately not compared.
 
-### Measured on 2026-12-02
+### Measured
 
-- `make figures` writes the six webp files deterministically; a second run
-  reproduces every hash. `make figures-check` regenerates into a temp directory
-  and diffs the committed SVG, webp and gallery; it is a stage in
-  `make validate` and the `figures` CI workflow (run 487, 49 s).
-- `reference/compare_vit.py` now reports Bend-ViT DDIM 0.795 / ancestral
-  0.807 (MSE 0.0576 / 0.0571), cloud mean/std 0.2946 / 0.3402, 4089/4096 in
-  [0, 1]. The PyTorch and UNet arms were not retrained; their records did not
-  change.
-- `make validate QUICK=1`: 19 s, run 466, passed (Bend 2.0.38 at
-  `~/.bend-side/2.0.38`).
-- Hosted run `46848964771` at `dfc8f48` is green: `make validate` 1h06m,
-  `make check-long` 52m.
+- #22 CI: both `figures-check` jobs pass (33 s, 52 s), `make validate` 1h24m,
+  `make check-long` 43m. Locally `make validate QUICK=1` passed (run 489, 44 s).
+- The figure gate caught a real portability problem: two CI runs matched every
+  SVG while all six webp differed, including a lossless/pixel comparison. The
+  final gate compares only the portable files.
+- `make issues`: 70 ledger entries, 15 fixed, 6 open. `.local/` stays local.
 
-### Tensor-array pin (2026-12-03)
+### Negative experiments, recorded locally, not published
 
-Resolved: the pin stays at `0.1.20.0`. BendTorch 2.1.0.0 is the newest published
-release and imports `0.1.20.0`; a check-only probe mixing it with `0.1.22.0`
-fails with `expected A.Mat<1n, 1n>`, `observed B.Mat<1n, 1n>` (run 471, Bend
-2.0.38), while the same probe at one version checks (run 470). README, the
-review table, the upstream map and the changelog carry the decision; the
-commands are in `docs/NOTES.md`. The cheap gate passed again at run 472 (20.8 s).
-
-### Environment
-
-- This machine has an RTX 5060 Laptop; the NVRTC package is
-  `~/.local/cuda-nvrtc`, so export
-  `CUDA_HOME="$HOME/.local/cuda-nvrtc"` and
-  `LD_LIBRARY_PATH="$CUDA_HOME/lib64:$HOME/.local/lib/llvm22"` before a GPU
-  build. A bare `bend` without them reports no toolkit; that is a missed path,
-  not a missing GPU.
-- bend-lab pins Bend 2.0.38 (`~/.bend-side/2.0.38`); `~/.bend/bin/bend` is the
-  newer global install. Keep `TMPDIR` off `/tmp` (tmpfs) and run heavy builds
-  under `BEND_MEM=<n>G scripts/bend-guard.sh`.
-- The hosted runner has no GPU: the five CUDA/Triton gates report
-  `unavailable` there and run locally.
-
-### The `steps: 0` repair
-
-The ISSUE-040 re-record left `results/diffusion-vit/run.json` with
-`"steps": 0`: `reference/vit_results.py` read only the `VIT_STEPS`
-environment variable, which was not exported. The example prints `steps: N`
-and its `--steps` default is 3000, so `parse()` now reads that line, and the
-run.json/REPORT.md field is 3000. The curve, first loss, final loss and
-legibility are untouched. The commit message and the example default are the
-two sources for 3000.
-
-### Looped transformer: current state
-
-Four stored blocks (one prelude, two shared middle blocks, one coda), runtime
-`passes`, answer-only loss, `d=32`, four heads, batch 8, FF=64. Three seeds,
-2,000 steps, 128 puzzles per hop:
-
-| arm | applications | loss | seen 1-8 | unseen 9-12 |
-|---|---:|---:|---:|---:|
-| plain, 4 blocks | 4 | 2.3554 ± 0.1098 | 16.31% ± 2.02 | 17.12% ± 1.08 |
-| looped, 2 × 4 passes | 8 | 2.3252 ± 0.0412 | 11.20% ± 2.40 | 12.96% ± 3.16 |
-| deep, 8 blocks | 8 | 2.2966 ± 0.0312 | 12.66% ± 1.33 | 13.80% ± 1.57 |
-
-Eight blocks edge four looped passes on two of three seeds; plain four beats
-both on all three. The control is equal-application, not equal-parameter. The
-test-time pass sweep is flat (seen 11.2–11.8%, unseen 12.9–13.7% from 1 to 16
-passes). The short convolution is parity-gated (0.017x) but about 10x slower
-and did not improve the task, so it is not default. Per-seed numbers and the
-fidelity banners are in `results/looped-transformer/REPORT.md`.
-
-Still absent: the learned `keep`/`let_in` gate and a true per-head Q/K norm.
-Both need a gain-of-one/fan-in initializer API; open BendTorch #50 is that API.
-The deep arm's result is not equal-parameter and three seeds is thin.
+- ANNA: a faithful k=1 implementation was verified against a NumPy finite
+  difference (error ~9.4e-10). It is a structural no-op on the post-RMSNorm
+  hidden (parallel rows, zero dy) and slightly harms a linear hidden over three
+  seeds. No BendTorch PR.
+- RAD-like three-arm probe: control / alignment / feedback / both on the
+  periodic proxy with a label-derived frozen target (not DINOv2). Alignment
+  dominates and hurts; feedback gives only a tiny CE gain; RAD never beats
+  control. No upstream PR.
+- bend#2172: a minimal loop reproducer and the exact checker errors were posted
+  on the PR; a dependent-pair bridge was tried locally and hits affine reuse of
+  the array. The depth-witness workaround is the only checked path.
 
 ### Upstream state
 
-- BendTorch #50 (initializer beside `zeros`) is open, mergeable, with CI
-  pending on `07da62d`; the rebase onto `devel` after #46/#47 is done and
-  `NOTES.md` is intentionally untouched (the maintainer writes the entry).
-- BendTorch #49 (`ConvTranspose1d`) is open and was reviewed from here. If it
-  lands first, `ct1_matrix` gains its `init` line in #50's follow-up.
-- BendTorch #45, #46 and #47 merged; bend-ml #38 and #39 merged and ship in
-  `bend-ml-tensor-array@0.1.22.0` (bend-ml v1.12.0). bend-ml #40 remains
-  draft: the general round trip needs a size bound.
-- bendlang/bend #2362 (checker memory on a record field-count mismatch) is
-  open with the cgroup repro. #2172 (proof-bound `Array.get_in`) is still a
-  draft; `get_returns_array` applies to it, but a loop still needs the bridge
-  from `fst(read)` to the destructured array.
+- `bendlang/bend#1934`: commented, asking that Base also state
+  `fst(Array.get(T,a,i)) == a`; linked to this session.
+- `bendlang/bend#2172` (draft) and `#2362` remain open, awaiting maintainers.
+- `nuxyel/bend-ml#40` (draft, size-bounded round trip) and `#41` (masked
+  scatter-add) remain open.
+- `nuxyel/BendTorch#49` conflicts, `#50` is open and unreviewed. Nothing to
+  merge locally.
 
 ### Next, in order
 
-1. Wait for BendTorch #50 to merge, then use `Train.init`/`WithInit` for the
-   learned gate and the per-head Q/K norm in the looped arm, as a new lane
-   (a banner, not a delta against the uniform-init lane).
-2. After #49 merges, add the `init` line to `ct1_matrix` as #50's body notes.
-3. The full `make check` was not re-run this session; run it before the next
-   release or pin bump. Bend-lab still pins 2.0.38 while BendTorch pins
-   2.0.40, so a bump is its own change with a NOTES entry.
-4. Revisit the tensor-array pin only when BendTorch publishes a release that
-   imports `0.1.22.0`; the unpublished repinned tree is not a lab lane.
-5. The dense patch-matrix convolution stays available. A matrix-threaded
-   shift/scale or the released grouped `Conv1d` is the only route to making it
-   competitive.
-
-### Not done
-
-- No training run in this session: the figures were regenerated from committed
-  records, not re-measured.
-- The three-arm comparison's PyTorch and UNet arms were not re-trained; only
-  the Bend arm's current record was re-summarised.
+1. Wait for a maintainer response on #1934 / #2172 / #50. No small patch exists
+   for the proof bridge without a Base law or a compiler rule.
+2. If local work resumes, the open item we own is the clean CI missing 31
+   non-flower prerequisites (ledger, high); fix provisioning, not the code.
+3. A real RAD test would need a denoising task, a semantic frozen encoder,
+   adaLN-style conditioning and a long budget. The current negative probes do
+   not justify a BendTorch proposal.
+4. Write the handoff again before stopping.
