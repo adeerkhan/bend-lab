@@ -37,14 +37,7 @@ N, T = 8, 8
 PI = 3.141592653589793
 
 
-def heavy_tail(x):
-    return torch.where(x >= 0, 1.0 + x, torch.reciprocal(1.0 - x))
-
-
-def rms(x, w, eps=1e-5):
-    return x * torch.rsqrt(x.float().pow(2).mean(-1, keepdim=True) + eps) * w
-
-
+from twin_ops import heavy_tail, rms
 def rope(x, angles):
     """Rotate pairs (2j, 2j+1); dims past 2*angles.shape[-1] are unchanged."""
     parts = []

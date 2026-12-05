@@ -36,6 +36,7 @@ if os.path.isdir(ENV_DIR):
 CORPUS = os.path.join(ROOT, "reference", "corpus", "qwenbend", "programs.jsonl")
 
 
+from checks import check
 def rows():
     with open(CORPUS) as f:
         return [json.loads(line) for line in f if line.strip()]
@@ -84,11 +85,6 @@ def compare(programs, seen, fast=False):
         elif got["rule"] != first_rule(row["error"] or ""):
             wrong["diagnostic"].append(row["i"])
     return {kind: found for kind, found in wrong.items() if found}
-
-
-def check(name, ok, detail):
-    print(f"{'ok  ' if ok else 'FAIL'} {name}: {detail}")
-    return ok
 
 
 def can_fail(programs, seen, fast):

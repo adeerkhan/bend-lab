@@ -58,6 +58,7 @@ F = np.float32
 
 # ---- the counters' hash and the Gaussian it answers, mirrored ----
 
+from twin_ops import silu
 def mix32(z):
     z = np.uint32(z)
     a = np.uint32(z ^ (z >> np.uint32(16)))
@@ -136,10 +137,6 @@ def value(i, j, seed):
 
 def init(seed, rows, cols):
     return np.array([[value(i, j, seed) for j in range(cols)] for i in range(rows)], dtype=F)
-
-
-def silu(x):
-    return F(x / F(1.0 + np.exp(np.float32(-x))))
 
 
 def forward(params, inp):

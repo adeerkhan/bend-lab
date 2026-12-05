@@ -53,14 +53,7 @@ TEST_USED = 64  # config down: full gate timeout is 1800 s
 N_LAYER = 8
 
 
-def sha256(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
+from hashes import sha256
 def main():
     os.makedirs(os.path.join(OUT, "w_init"), exist_ok=True)
     import torchvision

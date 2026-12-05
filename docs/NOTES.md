@@ -3573,3 +3573,22 @@ BendTorch regulariser PR. A useful follow-up would need a denoising task, a
 semantic frozen target, the existing adaLN composition and a properly gated
 long run. Every bug and negative result from this work is registered in the
 local ledger before the next item, as `AGENTS.md` now requires.
+
+## 2026-12-05 — review cleanup: portable figure gate and shared helpers
+
+The figure gate no longer renders webp: `FIGURES_NO_WEBP=1` makes the generator
+skip `convert`, the checker compares SVG and `index.html` byte for byte, and it
+requires the six committed webp to exist. A committed file outside the expected
+set now fails too. The stage is 0-1 s and needs no ImageMagick; the ImageMagick
+install steps are gone from the CI workflows. Test binaries now go to `TMPDIR`
+or `.scratch/tmp` instead of `/tmp` (`reference/check_all.py`,
+`test_flow2d.py`, `test_glm53_lin_dense.py`), and a bare `make` prefers the
+pinned `~/.bend-side/2.0.38/bin/bend` when present.
+
+The same pass removed `reference/hit_v5.py` (no target, test, doc or result) and
+shared the exact duplicate helpers: the tag parser in twelve mamba3 checks,
+the pass/fail line in eight tests, SHA-256 in seven files (`hashlib.file_digest`),
+the HiT data/patching helpers in v2-v4, twin ops in the GLM53/Mamba3 twins, and
+the DiT value patterns. `make validate QUICK=1` passes in 22 s (run 509);
+`test_flow2d.py`, `test_glm53_lin_dense.py` and the modified test imports pass.
+The historical `scripts/reuse.py` and `sort_defs.py` stay: NOTES documents them.

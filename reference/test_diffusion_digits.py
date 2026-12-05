@@ -79,6 +79,7 @@ F = np.float32
 np.seterr(over="ignore")
 
 
+from twin_ops import silu
 def load():
     cache = os.path.join(ROOT, "reference/.cache/datasets/mstz/optdigits/optdigits.data")
     if os.path.exists(cache):
@@ -148,10 +149,6 @@ def input_of(s, t, a, b, x0, rows):
     xt = F(F(a * x0.reshape(rows * D)) + F(b * eps)).reshape(rows, D)
     te = np.tile(temb_of(t), (rows, 1))
     return np.concatenate([xt, te], axis=1).astype(F)
-
-
-def silu(x):
-    return F(x / F(1.0 + np.exp(np.float32(-x))))
 
 
 def value(i, j, seed):

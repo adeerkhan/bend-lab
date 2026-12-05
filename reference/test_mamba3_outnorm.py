@@ -50,21 +50,7 @@ WEIGHTS = ["in_proj", "dt_bias", "B_bias", "C_bias", "B_norm_w",
            "C_norm_w", "D", "out_proj", "norm_w", "u", "dy"]
 
 
-def parse(out):
-    tags = {}
-    for line in out.splitlines():
-        if ": " not in line:
-            continue
-        tag, rest = line.split(": ", 1)
-        try:
-            vals = np.fromstring(rest, sep=" ", dtype=np.float32)
-        except Exception:
-            continue
-        if vals.size:
-            tags[tag] = vals
-    return tags
-
-
+from tags import parse
 def main():
     if not os.path.exists(GOLDEN):
         raise SystemExit(f"missing {GOLDEN}; run reference/mamba3_outnorm_twin.py")

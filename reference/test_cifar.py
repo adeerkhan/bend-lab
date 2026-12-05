@@ -60,6 +60,7 @@ F = np.float32
 np.seterr(over="ignore")
 
 
+from twin_ops import silu
 def load():
     """The first N rows, label last, pixels scaled by 255 like the example."""
     if os.path.exists(CACHE):
@@ -142,10 +143,6 @@ def input_of(s, t, a, b, x0, rows):
     xt = F(F(a * x0.reshape(rows * D)) + F(b * eps)).reshape(rows, D)
     te = np.tile(temb_of(t), (rows, 1))
     return np.concatenate([xt, te], axis=1).astype(F)
-
-
-def silu(x):
-    return F(x / F(1.0 + np.exp(np.float32(-x))))
 
 
 def value(i, j, seed):

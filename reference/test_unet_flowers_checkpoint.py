@@ -33,6 +33,7 @@ if os.path.isdir(ENV_DIR):
 CKPT = "/tmp/mlbend-unet-flowers.ckpt"
 
 
+from checks import check
 def run(*args):
     out = subprocess.run([BIN, *args], capture_output=True, text=True, env=ENV, cwd=ROOT)
     if out.returncode != 0:
@@ -49,11 +50,6 @@ def weights(text):
 
 def final_loss(text):
     return re.search(r"^final_loss: ([0-9.eE+-]+)$", text, re.M).group(1)
-
-
-def check(name, ok, detail):
-    print(f"{'ok  ' if ok else 'FAIL'} {name}: {detail}")
-    return ok
 
 
 def main():

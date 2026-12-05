@@ -57,6 +57,7 @@ BUDGET = ("full epoch: unavailable on Bend at this budget. The measured run on t
           "counterpart here.")
 
 
+from hashes import sha256
 def env():
     e = dict(os.environ, BEND_NO_TELEMETRY="1")
     llvm = os.path.join(os.path.expanduser("~"), ".local/lib/llvm22")
@@ -64,14 +65,6 @@ def env():
         e["LD_LIBRARY_PATH"] = llvm + (":" + e["LD_LIBRARY_PATH"]
                                        if e.get("LD_LIBRARY_PATH") else "")
     return e
-
-
-def sha256(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def parse(out):

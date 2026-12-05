@@ -4,6 +4,18 @@ What changed for the people who run the lab. Internal refactors are not listed.
 
 ## Unreleased
 
+### Review cleanup: fewer copies, no ImageMagick in the figure gate
+
+- `make figures-check` regenerates only the SVG and gallery (`FIGURES_NO_WEBP=1`)
+  and checks that each webp exists. It no longer runs ImageMagick, and it now
+  flags committed files outside the expected figure set.
+- Test binaries use `TMPDIR` or `.scratch/tmp` instead of hardcoded `/tmp`.
+- A bare `make` prefers `~/.bend-side/2.0.38/bin/bend` when it exists, matching
+  the pin instead of the newer global install.
+- Removed the unused `reference/hit_v5.py`; shared the repeated tag parser,
+  pass/fail line, SHA-256, HiT data/patching helpers, twin ops and DiT value
+  patterns.
+
 ### The README figures have a regression gate
 
 - `make figures-check` regenerates every figure into a temporary directory and

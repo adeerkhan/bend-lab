@@ -34,14 +34,7 @@ BEND = os.environ.get("BEND", os.path.join(os.path.expanduser("~"), ".bend/bin/b
 BIN = os.path.join(ROOT, ".scratch/mamba3_tiny_data.bin")
 
 
-def sha256(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
+from hashes import sha256
 def main():
     subprocess.run([sys.executable, os.path.join(ROOT, "reference/mamba3_tiny_data.py")],
                    check=True, capture_output=True, text=True, cwd=ROOT)

@@ -23,18 +23,8 @@ B, T, HD, EPS = 2, 3, 4, 1e-5
 N = B * T
 
 
-def vals(n, start=0):
-    return np.array([((i * 7) % 13 - 6) / 4 for i in range(start, start + n)], dtype=np.float32)
-
-
-def tt(a, r, c):
-    return torch.tensor(a.reshape(r, c)).requires_grad_(True)
-
-
-def lin(i, o, s):
-    return tt(vals(o * i, s), o, i), tt(vals(o, s + 40), 1, o)
-
-
+from dit_common import vals
+from dit_common import tt, lin
 def main():
     binary = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(
         os.path.dirname(HERE), ".scratch", "dit_lnattn")
