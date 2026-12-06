@@ -24,11 +24,11 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import stages
+from checks import check
 
 CACHE = os.path.join(stages.ROOT, "reference/.cache/datasets")
 PROGRAM = """import Base
 
-from checks import check
 def main() -> IO(Unit):
   do IO<Unit>:
     IO.print("step_in_ms: 0")
