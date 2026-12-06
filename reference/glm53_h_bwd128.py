@@ -29,6 +29,7 @@ from glm53_flash.model import LinearAttention, SparseAttention, ModelConfig  # n
 N, DIM, H, V, IGNORE = 128, 32, 4, 260, 260
 
 
+from twin_ops import rmsnorm
 def modules():
     cfg = ModelConfig(dim=DIM, heads=H, expert_hidden=128, experts=8, streams=4,
                       sparse_window=16, sparse_stride=16, max_sequence_length=192)
@@ -38,10 +39,6 @@ def modules():
 def params():
     w = D.weights()
     return {name: torch.nn.Parameter(torch.from_numpy(w[name].copy())) for name, _ in D.shapes()}
-
-
-def rmsnorm(x, g):
-    return g * (x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + 1e-6))
 
 
 def forward(p, ids):

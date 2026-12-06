@@ -45,21 +45,7 @@ PROBES = [("wrap_siso.bend", "mamba3_siso.bend"),
 NEED_CROSSINGS = 2
 
 
-def parse(out):
-    tags = {}
-    for line in out.splitlines():
-        if ": " not in line:
-            continue
-        tag, rest = line.split(": ", 1)
-        try:
-            vals = np.fromstring(rest, sep=" ", dtype=np.float32)
-        except Exception:
-            continue
-        if vals.size:
-            tags[tag] = vals
-    return tags
-
-
+from tags import parse
 def rel(a, b):
     a = np.asarray(a, dtype=np.float64).ravel()
     b = np.asarray(b, dtype=np.float64).ravel()

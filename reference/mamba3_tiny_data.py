@@ -28,14 +28,7 @@ POSITIONS = 128
 TRAIN_EXAMPLES = 200
 
 
-def sha256(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
+from hashes import sha256
 def main():
     os.makedirs(OUT, exist_ok=True)
     train = np.fromfile(os.path.join(SRC, "corpus128-train_batch.bin"), dtype=np.uint8)

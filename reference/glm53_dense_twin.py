@@ -35,6 +35,7 @@ V, DIM, LAYERS, H, HD, FF, T, B = D.V, D.DIM, D.LAYERS, D.H, D.HD, D.FF, D.T, D.
 N = D.N
 
 
+from twin_ops import rmsnorm
 def unpermute_rows(w):
     out = w.clone()
     for h in range(H):
@@ -53,10 +54,6 @@ def load_weights(directory):
             t = unpermute_rows(t)
         w[name] = t.clone().requires_grad_(True)
     return w
-
-
-def rmsnorm(x, g):
-    return g * (x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + 1e-6))
 
 
 def rope_ref(x):

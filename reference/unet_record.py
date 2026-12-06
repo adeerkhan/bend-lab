@@ -34,14 +34,7 @@ OUT = os.path.join(ROOT, "results", "latest", TASK + ".json")
 RECENT = os.path.join(ROOT, "results/latest/mamba3-tiny-lm.json")
 
 
-def sha256(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
+from hashes import sha256
 def git(*args):
     p = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
     return p.stdout.strip() if p.returncode == 0 else "unavailable"

@@ -25,12 +25,13 @@ from test_diffusion_digits import BEND, ENV
 
 import twin_flow2d as twin
 
-PROBE_BIN = "/tmp/mlbend-flow2d-frozen"
+PROBE_BIN = os.path.join(ROOT, ".scratch", "tmp", "mlbend-flow2d-frozen")
 PROBE_SRC = ("reference/probe_flow2d.bend", "examples/diffusion/flow_matching/main.bend")
 
 
 def probe_binary():
     """The probe's binary, rebuilt only when its sources are newer."""
+    os.makedirs(os.path.dirname(PROBE_BIN), exist_ok=True)
     srcs = [os.path.join(ROOT, p) for p in PROBE_SRC]
     if os.path.exists(PROBE_BIN) and all(os.path.getmtime(PROBE_BIN) >= os.path.getmtime(p) for p in srcs):
         return PROBE_BIN

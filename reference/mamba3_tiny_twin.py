@@ -56,14 +56,7 @@ PEAK, FLOOR, WARMUP = 1e-3, 1e-4, 5
 WD, BETA1, BETA2, EPS, CLIP = 0.01, 0.9, 0.999, 1e-8, 1.0
 
 
-def sha256(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
+from hashes import sha256
 def make_module(seed):
     torch.manual_seed(seed)
     return W.PureMamba3(d_model=DM, d_state=16, expand=2, headdim=32,

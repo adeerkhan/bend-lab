@@ -91,6 +91,7 @@ PARTS = [(64, 45), (64,),
          (1, 5), (1,)]
 
 
+from checks import check
 def im2col(x, k=3, p=1, s=1):
     """x: (h, w, c) -> rows are output pixels, columns are (c, kh, kw)."""
     h, w, c = x.shape
@@ -192,11 +193,6 @@ def probe():
     w = np.array([float(v) for v in re.search(r"^w: (.*)$", text, re.M).group(1).split()], dtype=F)
     o = np.array([float(v) for v in re.search(r"^out: (.*)$", text, re.M).group(1).split()], dtype=F)
     return w, o
-
-
-def check(name, ok, detail):
-    print(f"{'ok  ' if ok else 'FAIL'} {name}: {detail}")
-    return ok
 
 
 def main():

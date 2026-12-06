@@ -52,6 +52,7 @@ V, DM = 8, 64
 SEED_L1, SEED_L2, SEED_X = 71, 72, 321
 
 
+from hashes import sha256
 def cfg_module(cfg):
     torch.manual_seed(SEED_L1)
     m1 = cfg_module_one(cfg, SEED_L1)
@@ -130,14 +131,6 @@ def load_siso_lm():
     nw = torch.from_numpy(np.fromfile(os.path.join(src, "nw0.bin"),
                                       dtype="<f4").copy())
     return m1, m2, E, Wh, nw
-
-
-def sha256(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def dump(cfg, out):

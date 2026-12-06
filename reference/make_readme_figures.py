@@ -9,6 +9,7 @@ The numbers come from results/, the before/after plumbing numbers from the
 """
 import json
 import os
+import shutil
 import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -62,9 +63,13 @@ def save(name, svg):
     webp_path = os.path.join(OUT, name + ".webp")
     with open(svg_path, "w") as f:
         f.write(svg)
-    subprocess.run(["convert", "-density", "192", svg_path, webp_path],
-                   check=True, capture_output=True)
-    print("wrote", os.path.relpath(webp_path, ROOT))
+    if not os.environ.get("FIGURES_NO_WEBP"):
+        conv = shutil.which("magick") or shutil.which("convert")
+        if conv is None:
+            raise SystemExit("make_readme_figures: ImageMagick is required for webp")
+        subprocess.run([conv, "-density", "192", svg_path, webp_path],
+                       check=True, capture_output=True)
+        print("wrote", os.path.relpath(webp_path, ROOT))
 
 
 def card_title(body, title, sub):

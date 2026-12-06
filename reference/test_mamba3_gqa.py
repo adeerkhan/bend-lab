@@ -50,21 +50,7 @@ GRAD_TAGS = [("grad_du", "du"), ("grad_dW_in", "dW_in"),
 GRAD_GATE = 1e-4
 
 
-def parse(out):
-    tags = {}
-    for line in out.splitlines():
-        if ": " not in line:
-            continue
-        tag, rest = line.split(": ", 1)
-        try:
-            vals = np.fromstring(rest, sep=" ", dtype=np.float32)
-        except Exception:
-            continue
-        if vals.size:
-            tags[tag] = vals
-    return tags
-
-
+from tags import parse
 def dump_golden():
     os.makedirs(DATA, exist_ok=True)
     g = np.load(GOLDEN)

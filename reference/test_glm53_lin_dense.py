@@ -16,7 +16,10 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BEND = os.environ.get("BEND_BIN") or os.path.expanduser("~/.bend/bin/bend")
+BEND_PIN = os.environ.get("BEND_PIN") or "2.0.38"
+BEND_SIDE = os.path.expanduser(f"~/.bend-side/{BEND_PIN}/bin/bend")
+BEND = os.environ.get("BEND_BIN") or (BEND_SIDE if os.path.exists(BEND_SIDE)
+                                       else os.path.expanduser("~/.bend/bin/bend"))
 ENV = dict(os.environ, BEND_NO_TELEMETRY="1")
 ENV_DIR = os.path.join(ROOT, ".bend", "env")
 if os.path.isdir(ENV_DIR):
@@ -25,7 +28,7 @@ LLVM_LIB = os.path.expanduser("~/.local/lib/llvm22")
 if os.path.isdir(LLVM_LIB) and LLVM_LIB not in ENV.get("LD_LIBRARY_PATH", "").split(":"):
     ENV["LD_LIBRARY_PATH"] = ":".join(filter(None, [LLVM_LIB, ENV.get("LD_LIBRARY_PATH")]))
 TAG = hashlib.sha1(ROOT.encode()).hexdigest()[:8]
-BIN = f"/tmp/glm53-lin-dense-{TAG}"
+BIN = os.path.join(ROOT, ".scratch", "tmp", f"glm53-lin-dense-{TAG}")
 EX = os.path.join(ROOT, "examples/language/glm53_flash")
 
 
@@ -35,6 +38,7 @@ def binary():
              "sp_dense.bend")]
     if os.path.exists(BIN) and all(os.path.getmtime(BIN) >= os.path.getmtime(s) for s in deps):
         return BIN
+    os.makedirs(os.path.dirname(BIN), exist_ok=True)
     build = subprocess.run([BEND, "-o", BIN, os.path.join(EX, "probe_lin_dense.bend")],
                            capture_output=True, text=True, env=ENV, cwd=ROOT)
     if build.returncode != 0:

@@ -3,9 +3,10 @@ export BEND_NO_TELEMETRY := 1
 export PATH := $(HOME)/.bend/bin:$(HOME)/.elan/bin:$(PATH)
 PY := reference/.venv/bin/python
 BENDENV := $(HOME)/.bend/bin/bendenv
-BEND := $(or $(BEND_BIN),$(HOME)/.bend/bin/bend)
 
 BEND_VERSION := 2.0.38
+BEND_SIDE := $(HOME)/.bend-side/$(BEND_VERSION)/bin/bend
+BEND := $(or $(BEND_BIN),$(if $(wildcard $(BEND_SIDE)),$(BEND_SIDE),$(HOME)/.bend/bin/bend))
 BEND_REF := ../bend-ref
 LOOP_STEPS ?= 2000
 LOOP_SEEDS ?= 0,1,2

@@ -38,6 +38,7 @@ SP_LADDER = [-100.0, -20.0, -1.0, 0.0, 1.0, 20.0, 50.0, 88.0, 100.0]
 TRAP_LADDER = [-1000.0, -100.0, -20.0, 0.0, 20.0, 100.0, 1000.0]
 
 
+from tags import parse
 def worker_code() -> str:
     return """
 import os, sys
@@ -66,21 +67,6 @@ for x in (-10000.0, -1000.1, -100.0, 0.0, 2.0, 10.0):
     A.backward()
     print(f"clamp_A_grad {x} {t.grad.item():.9g}")
 """ % (A_LADDER, SP_LADDER, TRAP_LADDER)
-
-
-def parse(out):
-    tags = {}
-    for line in out.splitlines():
-        if ": " not in line:
-            continue
-        tag, rest = line.split(": ", 1)
-        try:
-            vals = np.fromstring(rest, sep=" ", dtype=np.float32)
-        except Exception:
-            continue
-        if vals.size:
-            tags[tag] = vals
-    return tags
 
 
 def main():

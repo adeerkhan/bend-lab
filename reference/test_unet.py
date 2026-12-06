@@ -55,6 +55,7 @@ EPS = F(1.0)   # the example passes 1.0: at 1e-5 the two channels are
                # nearly proportional and the variance is dominated by rounding
 
 
+from checks import check
 def gen(n):
     """the example's `gen`: cell i is 0.01 * i, alternating sign from cell 0."""
     v = F(0.01) * np.arange(0, n, dtype=F)
@@ -143,11 +144,6 @@ def run():
     if out.returncode != 0:
         raise SystemExit("the unet probe did not run:\n" + out.stdout[-2000:] + out.stderr[-2000:])
     return out.stdout
-
-
-def check(name, ok, detail):
-    print(f"{'ok  ' if ok else 'FAIL'} {name}: {detail}")
-    return ok
 
 
 def main():

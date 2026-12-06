@@ -24,6 +24,7 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import stages
+from checks import check
 
 CACHE = os.path.join(stages.ROOT, "reference/.cache/datasets")
 PROGRAM = """import Base
@@ -33,11 +34,6 @@ def main() -> IO(Unit):
     IO.print("step_in_ms: 0")
     IO.print("the dataset failed")
 """
-
-
-def check(name, ok, detail):
-    print(f"{'ok  ' if ok else 'FAIL'} {name}: {detail}")
-    return ok
 
 
 def main():
