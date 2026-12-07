@@ -1,0 +1,135 @@
+# Dense math and elementwise: what to build next
+
+**2026-12-07.** The per-op map (`docs/NOTES.md`, 2026-12-06 and 2026-12-07) says where Bend
+stands against PyTorch. This document answers the next question: given static shapes, affine
+ownership, bit-identical results across lanes and threads, no BLAS and a compiler that emits
+scalar C, which techniques transfer, which cannot, and what to build first.
+
+Machine: Intel i7-14700HX, 28 threads, AVX2 (no AVX-512), one core pinned to CPU 3 for every
+run. Bend 2.0.40; PyTorch 2.14.1+cpu; GCC 16.2.1 for the C probes. Every number below comes
+from a command recorded with it; raw outputs stay in the local ledger.
+
+## 1. Three claims, measured
+
+### a. The fusion ceiling
+
+Three elementwise passes over 4096x1024 (negate, three times), one thread:
+
+| | per chain of 3 passes |
+|---|---:|
+| Bend (`demo`-style `Ew.map` chain) | 6.6 ms |
+| C, three separate passes | 2.8 ms |
+| C, one fused pass | 1.1 ms |
+
+So a fused, vectorised kernel is **5.9x** faster than what Bend does today for the same
+arithmetic, and 2.5x faster than the same three passes without fusion. Bend at
+`+RTS --threads 16` is unchanged (32 ms): none of these kernels has a `par` lane.
+
+At a decode step the same work is 2.0 us (rms_norm) + 6.0 us (silu) per layer, against
+816 us of GEMV per layer, so fusion is worth about **1%** of a decode step. It matters for
+large, memory-bound chains, not for small ones.
+
+### b. The SIMD ceiling
+
+Two kernels, same summation order per output cell (ascending k), `-ffp-contract=off`,
+`max|diff| = 0` against the scalar result:
+
+| shape | kernel | time | rate |
+|---|---|---:|---:|
+| GEMV 1536x576 (one row) | Bend, today | 404 us | 8.8 GB/s |
+| | scalar C, 4 accumulators | 249 us | 14.2 GB/s |
+| | AVX2, 8 outputs x k-block 64, packed | **74 us** | **48.0 GB/s** |
+| | PyTorch (cblas_sgemv) | 53.4 us | 66 GB/s |
+| matmul_nt 1024^3 | Bend, today (scalar, 8 cells) | 118 ms | 18 GFLOP/s |
+| | scalar C, 4 accumulators, i-j-k | 288 ms | 7.4 GFLOP/s |
+| | AVX2, 8 outputs, no blocking | 363 ms | 5.9 GFLOP/s |
+| | PyTorch (MKL) | 13.8 ms | 155 GFLOP/s |
+
+Three readings. First, the decode GEMV is **reconstructible within 1.4x of MKL** with a
+hand-written AVX2 kernel that keeps the bits: 404 us -> 74 us, a 5.5x win, and the packed
+weights cost 1.4 us to build. Second, **SIMD without cache blocking is a regression** at
+1024^3 (5.9 against Bend's own 18 GFLOP/s): the win needs packing plus an i-blocked
+micro-kernel, which is a BLAS-class kernel, not a pragma. Third, the arithmetic: MKL's
+155 GFLOP/s is the FMA peak on this machine, and a kernel restricted to separate mul and add
+caps at half of that for the same vector width, so the bit-exact ceiling is ~78 GFLOP/s
+(derived, not measured) against Bend's 18 today: about 4x is available without changing the
+numerics.
+
+### c. Threads at decode
+
+`split_depth(4, 1, 1536, 576) = 0`: a one-row product is 884k multiply-adds, below the
+2^23 threshold, so `par` is ignored by construction. Timed: `matmul_nt(1, 576, 1536, par)`
+is 116 ms for 200 calls at `par` 0 and `par` 4, on 1 thread and on 16. The split axis is
+rows, and a one-row product has none.
+
+## 2. What a small-op cost looks like in PyTorch
+
+`torch.nn.functional.rms_norm` on 4096x1024 runs **24 aten ops**, nine of them conversions or
+copies (`to`, `_to_copy`, `copy_`); `layer_norm` runs **7**, one of them the kernel. That is
+the measured reason Bend's single-pass `rms_norm` is ahead (2.0 us against 5.6 us) while
+`layer_norm` is 6x behind: at small sizes the winner is decided by op count and layout
+conversions, not by the reduction. It is also the one place where Bend's design is
+structurally ahead, and it is a *chain* effect, so it compounds with depth.
+
+## 3. The plan, ranked
+
+1. **A tiled vectorised GEMV, with packed weights.** Owner: compiler (a vector type) or a
+   small intrinsic kernel behind the existing FFI, with tensor-array storing the packed
+   layout. Gain: measured, 5.5x on the decode GEMV, bits identical, within 1.4x of MKL.
+   Cost: a vector abstraction plus a packing pass, 1-2 days. Risk: the packed layout must
+   live with the weights (or be built on first use), and every product that uses it must keep
+   its k order.
+2. **A blocked SIMD GEMM.** Owner: compiler upstream. Gain: up to ~4x within the bits
+   contract (~78 vs 18 GFLOP/s derived). Cost: high: packing, an i-blocked micro-kernel,
+   threading, and the tests that prove the bits. Risk: without FMA the ceiling is half of
+   MKL's, so this buys competitiveness, never parity.
+3. **Fused elementwise chains.** Owner: bend-lab / BendTorch. Gain: up to 5.9x on chains at
+   4M cells (measured), ~1% on a decode step. Cost: medium. Risk: none to the bits if the
+   fusion keeps each cell's order, which elementwise fusion does by construction.
+4. **State: non-trainable buffers and a train/eval mode.** Owner: BendTorch design, then
+   implementation. Gain: not a speed number: it is what makes BatchNorm, dropout at
+   inference and honest checkpoints possible. Cost: medium-high (the `Layer` record).
+   Risk: API and laws.
+5. **Nothing else.** The remaining gaps (attention fusion, checkpoint export) are already
+   named in the analysis and are not dense-math work.
+
+## 4. Rejected, and why
+
+- **Link BLAS.** It would close the gap today and abandon the premise that the math stays in
+  Bend; the maintainer has been explicit about that. It is also what makes the fast C++
+  reference implementations fast: their own GEMM fallbacks are scalar loops.
+- **TensorIterator-style broadcasting and strided views.** Static shapes already give what it
+  recovers at run time; a view is a copy under affine ownership, and the copy is the cost the
+  elementwise measurements show.
+- **Dynamic autograd.** A different project, and the affine `fwd`/`bwd` pair is the feature.
+- **A `par` lane for the norms.** Measured at 1.65x on 16 threads for two halves, and the
+  disjoint-output write needs `Array.join`, which is `@unsafe` and would propagate through
+  `Layer`.
+- **Threads for decode.** `split_depth` blocks it by construction and the split axis is rows.
+- **Fusion as a decode optimisation.** 1% of the step.
+
+## 5. Three experiments, sized
+
+Each is one question with a pass/fail, and each keeps the bits.
+
+1. **Tiled GEMV in the fast lane.** A `Vec8`-style tile kernel for `matmul_nt` with `n = 1`,
+   weights packed once. Size: 1-2 days. Command: the decode harness
+   (`bendtorch-perf/.scratch/decode_step.bend`, `decode_ref.py`) plus `make check-ops`.
+   Pass: decode step <= 120 us (from 824; torch is 119) and `max|diff| = 0` against the
+   current kernel on the ops gate.
+2. **Blocked SIMD GEMM.** A 6x8 or 8x8 micro-kernel with A and B packed into L2-sized
+   panels, threads over panels. Size: 1-2 weeks. Command: `reference/bench_matmul.py` and
+   `make check-ops`. Pass: >= 40 GFLOP/s at 1024^3 (2.2x today) with the bits of the scalar
+   kernel unchanged, or a declared banner saying which.
+3. **Fused elementwise pass.** One kernel for a chain of elementwise ops on the same shape.
+   Size: 3-5 days. Command: the elementwise chain probe (`ew_chain.bend`, `ew_fused.c`).
+   Pass: <= 2.5 ms for the three-pass chain (from 6.6) with per-cell bits unchanged.
+
+## 6. The recommendation
+
+**Build experiment 1.** It is the only measured win that is large (5.5x), cheap (1-2 days),
+bit-identical, and aimed at the workload where Bend's design should compete; it brings the
+decode GEMV to within 1.4x of MKL. **Stop** chasing dense-math parity with loop tweaks inside
+BendTorch: the matmul ceiling is the compiler's to raise, naive SIMD without blocking
+regresses (measured), and the elementwise op-count advantage only compounds if the chains
+stay small and fused.
