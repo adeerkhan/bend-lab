@@ -291,6 +291,9 @@ bench-decode:     ## a decode step (1 row) against PyTorch eager, refused above 
 bench-ew-chain:   ## a three-op elementwise chain, fused against three passes (refused above MAX_LOAD)
 	$(PY) reference/bench_ew_chain.py
 
+bench-mm-ceiling: ## the bit-exact blocked SIMD matmul ceiling, against the scalar loop (refused above MAX_LOAD)
+	$(PY) reference/bench_mm_ceiling.py
+
 bench-mamba-tiny: ## one line: ms per step by the program's own clock, failing on changed outputs
 	scripts/bench_mamba_tiny.sh
 
