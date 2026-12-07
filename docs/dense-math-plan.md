@@ -73,11 +73,24 @@ unpinned, because pinning them all to one core is not a threaded measurement):
 | 512 | 19 / 23 / 25 ms | 17 / 13 / **10** ms (1.7x) |
 | 1024 | 156 / 173 / 182 ms | 142 / 92 / **55** ms (2.6x) |
 
-So one binary gives up 1.7-2.6x when run on 16 threads, or pays 11-32% when run on one. PyTorch
-and every BLAS pick the thread count and the blocking at run time; Bend can do the same and does
-not: `IO.thread_count()` exists (bendlang#971, completed — it returns 1, 16 and 28 for
-`--threads 1`, `--threads 16` and no flag here), and the demo harness ignores it. This is our
-policy to fix, not the compiler's.
+So one binary gives up 1.7-2.6x when run on 16 threads, or pays 11-32% when run on one.
+
+**It cannot be fixed at run time with this layer API.** I tried reading `IO.thread_count()` and
+passing it down: it does not compile, for a structural reason. `Seq` and `Fork` take their layers
+as comptime arguments (`~la: Layer<...>`), so a layer whose `par` depends on a runtime value is
+not comptime and cannot be composed. `par` is a compile-time constant by construction;
+`IO.thread_count()` exists (bendlang#971, completed — it returns 1, 16 and 28 for `--threads 1`,
+`--threads 16` and no flag here), but the layer API cannot consume it.
+
+The workable policy is a build per lane, which is what `scripts/bench.sh` does now: the 1-thread
+block runs `smol_block_par0` (the same file with `PAR` set to 0) and the threaded lanes run the
+tuned build, the same way `scripts/block.sh` already writes the 360M and 1.7B variants. Checked at
+16 threads under load 21, where both builds share the load: 923 ms per 3 steps at `par` 8 against
+4009 ms at `par` 0, so the tuned depth is worth 4.3x there and must not be given up.
+
+Making `par` a runtime choice means carrying the split depth in the layer's state or in its `fwd`
+arguments, which is a library change rather than a harness one — and exactly the kind of thing a
+Burn-style autotuner would want.
 
 ## 2. What a small-op cost looks like in PyTorch
 
