@@ -130,7 +130,8 @@ def main():
     with open(os.path.join(out_dir, "bench-decode.json"), "w") as f:
         json.dump(result, f, indent=2)
 
-    caveat = "" if not forced else f"\n**Reference only**: taken at load {load} (FORCE=1)."
+    caveat = (f"\nTaken at load average {load} (FORCE=1: a reference, not an idle measurement)."
+              if forced else f"\nTaken at load average {load}.")
     text = "\n".join([
         "# Decode step: one row, Bend against PyTorch",
         "",

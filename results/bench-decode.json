@@ -1,0 +1,32 @@
+{
+  "name": "decode-step",
+  "date": "2026-12-07",
+  "shape": {
+    "rows": 1,
+    "d": 576,
+    "ff": 1536,
+    "ops": [
+      "rms_norm",
+      "linear",
+      "silu",
+      "linear"
+    ]
+  },
+  "iters": 2000,
+  "load1": 1.96,
+  "forced": false,
+  "bend": {
+    "us_per_step": 838.5
+  },
+  "torch": {
+    "us_per_step": 180.3,
+    "threads": 1
+  },
+  "ratio": 4.65,
+  "machine": {
+    "platform": "Linux-7.3.8-300.fc45.x86_64-x86_64-with-glibc2.44",
+    "cpu_count": 28,
+    "python": "3.15.2",
+    "torch": "2.15.0+cpu"
+  }
+}
