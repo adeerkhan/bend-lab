@@ -104,14 +104,22 @@ call at 4096x1024, counting events whose name starts with `aten::`.
 
 1. **A tiled vectorised GEMV, with packed weights.** Owner: compiler (a vector type) or a
    small intrinsic kernel behind the existing FFI, with tensor-array storing the packed
-   layout. Gain: measured, 5.5x on the decode GEMV, bits identical, within 1.4x of MKL.
+   layout. Gain: measured, 5.5x on the decode GEMV at load 1.7 (55 us against Bend's 404),
+   bits identical, within 1.05x of MKL's 53. Projected from those parts, the decode step
+   (one rms_norm, these two products, one silu) would be about 120 us against PyTorch
+   eager's 180, i.e. ahead rather than 4.65x behind; the projection is arithmetic on
+   measured parts, not a run.
    Cost: a vector abstraction plus a packing pass, 1-2 days. Risk: the packed layout must
    live with the weights (or be built on first use), and every product that uses it must keep
    its k order.
-2. **A blocked SIMD GEMM.** Owner: compiler upstream. Gain: up to ~4x within the bits
-   contract (~78 vs 18 GFLOP/s derived). Cost: high: packing, an i-blocked micro-kernel,
-   threading, and the tests that prove the bits. Risk: without FMA the ceiling is half of
-   MKL's, so this buys competitiveness, never parity.
+2. **A blocked SIMD GEMM.** Owner: compiler upstream. Measured since this plan was
+   written (`make bench-mm-ceiling`): a blocked AVX2 kernel (8 columns x 4 rows, packed
+   operands, four rotating accumulators per cell, no FMA) does 1024^3 in **29.3 ms = 73.4
+   GFLOP/s** with `max|diff| = 0` against the scalar loop, **4.1x Bend's 18** and 93% of the
+   derived no-FMA cap (~78). Packing the two operands costs 4.5-6.4 ms, once per weight.
+   Cost: the kernel is ~90 lines of C; expressing it in Bend needs the primitive in #2379,
+   plus threading on top. Risk: without FMA the ceiling is half of MKL's, so this buys
+   competitiveness, never parity.
 3. **Fused elementwise chains, where the chain is memory-bound.** Owner: bend-lab /
    BendTorch. Measured since this plan was written (`make bench-ew-chain`, 4096x1024, one
    thread, the same input to both sides and the output's column-sum checksum compared):
@@ -153,10 +161,12 @@ Each is one question with a pass/fail, and each keeps the bits.
    (`bendtorch-perf/.scratch/decode_step.bend`, `decode_ref.py`) plus `make check-ops`.
    Pass: decode step <= 120 us (from 824; torch is 119) and `max|diff| = 0` against the
    current kernel on the ops gate.
-2. **Blocked SIMD GEMM.** A 6x8 or 8x8 micro-kernel with A and B packed into L2-sized
-   panels, threads over panels. Size: 1-2 weeks. Command: `reference/bench_matmul.py` and
-   `make check-ops`. Pass: >= 40 GFLOP/s at 1024^3 (2.2x today) with the bits of the scalar
-   kernel unchanged, or a declared banner saying which.
+2. **Blocked SIMD GEMM.** The ceiling is measured in C (`make bench-mm-ceiling`): 73.4
+   GFLOP/s bit-identical. A Bend implementation is the work: from #2379's primitive to a
+   4x8 micro-kernel with packed panels. Size: 1-2 weeks. Command: `make bench-mm-ceiling`
+   for the ceiling, `reference/bench_matmul.py` for the real kernel. Pass: >= 40 GFLOP/s at
+   1024^3 (2.2x today) with the bits of the scalar kernel unchanged, or a declared banner
+   saying which; the C ceiling says 73 is reachable without FMA.
 3. **Fused elementwise pass.** One kernel for a chain of elementwise ops on the same shape.
    Built and measured: `bench/ew_chain` and `make bench-ew-chain`, which compares the fused
    and three-pass versions of both chains and fails if the checksums differ. Result: 2.44x
