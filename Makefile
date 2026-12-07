@@ -285,6 +285,9 @@ bench:            ## a compute-only kernel benchmark, saved under results/
 plumbing:         ## the time split of one ViT training step, saved under results/
 	$(PY) reference/bench_plumbing.py
 
+bench-decode:     ## a decode step (1 row) against PyTorch eager, refused above MAX_LOAD (default 1.0)
+	$(PY) reference/bench_decode.py
+
 bench-mamba-tiny: ## one line: ms per step by the program's own clock, failing on changed outputs
 	scripts/bench_mamba_tiny.sh
 
