@@ -288,6 +288,9 @@ plumbing:         ## the time split of one ViT training step, saved under result
 bench-decode:     ## a decode step (1 row) against PyTorch eager, refused above MAX_LOAD (default 1.0)
 	$(PY) reference/bench_decode.py
 
+bench-ew-chain:   ## a three-op elementwise chain, fused against three passes (refused above MAX_LOAD)
+	$(PY) reference/bench_ew_chain.py
+
 bench-mamba-tiny: ## one line: ms per step by the program's own clock, failing on changed outputs
 	scripts/bench_mamba_tiny.sh
 

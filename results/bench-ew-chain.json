@@ -1,0 +1,31 @@
+{
+  "name": "ew-chain",
+  "date": "2026-12-07",
+  "shape": {
+    "rows": 4096,
+    "cols": 1024,
+    "cells": 4194304,
+    "iters": 5
+  },
+  "load1": 1.84,
+  "forced": false,
+  "chains": [
+    {
+      "chain": "silu",
+      "fused_ms": 18.2,
+      "unfused_ms": 20.6,
+      "speedup": 1.13
+    },
+    {
+      "chain": "neg",
+      "fused_ms": 1.8,
+      "unfused_ms": 4.4,
+      "speedup": 2.44
+    }
+  ],
+  "machine": {
+    "platform": "Linux-7.3.8-300.fc45.x86_64-x86_64-with-glibc2.44",
+    "cpu_count": 28,
+    "python": "3.15.2"
+  }
+}
