@@ -17,7 +17,7 @@ Three elementwise passes over 4096x1024 (negate, three times), one thread:
 
 | | per chain of 3 passes |
 |---|---:|
-| Bend (`demo`-style `Ew.map` chain) | 6.6 ms |
+| Bend, three `Ew.map` passes | 6.6 ms |
 | C, three separate passes | 2.8 ms |
 | C, one fused pass | 1.1 ms |
 
@@ -70,6 +70,33 @@ the measured reason Bend's single-pass `rms_norm` is ahead (2.0 us against 5.6 u
 `layer_norm` is 6x behind: at small sizes the winner is decided by op count and layout
 conversions, not by the reduction. It is also the one place where Bend's design is
 structurally ahead, and it is a *chain* effect, so it compounds with depth.
+
+## 2b. How to reproduce
+
+The probes are local (`bendtorch-perf/.scratch/`); the commands and the environment are
+what the numbers above are traceable to. All runs pinned with `taskset -c 3`, torch with
+`torch.set_num_threads(1)`.
+
+```
+# (a) fusion: 4096x1024, three negations
+bend ew_chain.bend -o ew_chain && taskset -c 3 ./ew_chain +RTS --threads 1 -RTS
+gcc -O3 -mavx2 ew_fused.c -o ew_fused && taskset -c 3 ./ew_fused
+
+# (b) SIMD: scalar 4-accumulator, naive AVX2, tiled AVX2; mul+add only
+gcc -O3 -mavx2 -ffp-contract=off -fno-tree-vectorize vec_ceiling.c -o vec_ceiling
+gcc -O3 -mavx2 -ffp-contract=off -fno-tree-vectorize vec_tile.c -o vec_tile
+taskset -c 3 ./vec_ceiling && taskset -c 3 ./vec_tile
+
+# (c) threads: split_depth, then the product at par 0 and 4
+bend par_gemv.bend -o par_gemv && taskset -c 3 ./par_gemv +RTS --threads 16 -RTS
+
+# decode step and the torch sides
+bend decode_step.bend -o decode_step && taskset -c 3 ./decode_step +RTS --threads 1 -RTS
+taskset -c 3 reference/.venv/bin/python decode_ref.py
+```
+
+The aten-op counts come from `torch.profiler` on one `F.rms_norm` and one `F.layer_norm`
+call at 4096x1024, counting events whose name starts with `aten::`.
 
 ## 3. The plan, ranked
 
