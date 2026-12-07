@@ -112,9 +112,16 @@ call at 4096x1024, counting events whose name starts with `aten::`.
    contract (~78 vs 18 GFLOP/s derived). Cost: high: packing, an i-blocked micro-kernel,
    threading, and the tests that prove the bits. Risk: without FMA the ceiling is half of
    MKL's, so this buys competitiveness, never parity.
-3. **Fused elementwise chains.** Owner: bend-lab / BendTorch. Gain: up to 5.9x on chains at
-   4M cells (measured), ~1% on a decode step. Cost: medium. Risk: none to the bits if the
-   fusion keeps each cell's order, which elementwise fusion does by construction.
+3. **Fused elementwise chains, where the chain is memory-bound.** Owner: bend-lab /
+   BendTorch. Measured since this plan was written (`make bench-ew-chain`, 4096x1024, one
+   thread, the same input to both sides and the output's column-sum checksum compared):
+   **2.44x** for three negations (1.80 ms fused against 4.40 ms), but only **1.13x** for
+   `silu, *3, +1` (18.20 against 20.60 ms). The reason is that `F32.exp` costs about 4.5 ns
+   a cell here, so a 4M-cell `silu` is ~18 ms of arithmetic against ~2 ms of traffic: the
+   chain is exp-bound and fusion has nothing to save. The earlier 5.9x was an exp-free
+   chain. So the case is narrow — residual, bias, scale and mask chains — and an activation
+   chain is not one. Cost: medium. Risk: none to the bits if each cell keeps its order,
+   which elementwise fusion does by construction.
 4. **State: non-trainable buffers and a train/eval mode.** Owner: BendTorch design, then
    implementation. Gain: not a speed number: it is what makes BatchNorm, dropout at
    inference and honest checkpoints possible. Cost: medium-high (the `Layer` record).
@@ -151,8 +158,11 @@ Each is one question with a pass/fail, and each keeps the bits.
    `make check-ops`. Pass: >= 40 GFLOP/s at 1024^3 (2.2x today) with the bits of the scalar
    kernel unchanged, or a declared banner saying which.
 3. **Fused elementwise pass.** One kernel for a chain of elementwise ops on the same shape.
-   Size: 3-5 days. Command: the elementwise chain probe (`ew_chain.bend`, `ew_fused.c`).
-   Pass: <= 2.5 ms for the three-pass chain (from 6.6) with per-cell bits unchanged.
+   Built and measured: `bench/ew_chain` and `make bench-ew-chain`, which compares the fused
+   and three-pass versions of both chains and fails if the checksums differ. Result: 2.44x
+   for the traffic-bound chain, 1.13x for the one with `silu` in it. Pass condition now
+   reads: fuse only chains whose cost is traffic, and prove it with the probe's two rows
+   before writing the pass.
 
 ## 6. The recommendation
 
