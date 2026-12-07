@@ -93,6 +93,8 @@ bend par_gemv.bend -o par_gemv && taskset -c 3 ./par_gemv +RTS --threads 16 -RTS
 # decode step and the torch sides
 bend decode_step.bend -o decode_step && taskset -c 3 ./decode_step +RTS --threads 1 -RTS
 taskset -c 3 reference/.venv/bin/python decode_ref.py
+# or, for the step with the weights built once (the harness that supersedes the scratch pair):
+taskset -c 3 make bench-decode     # refuses above MAX_LOAD=1.0; FORCE=1 records the load
 ```
 
 The aten-op counts come from `torch.profiler` on one `F.rms_norm` and one `F.layer_norm`
