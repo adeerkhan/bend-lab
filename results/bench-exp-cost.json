@@ -1,0 +1,25 @@
+{
+  "name": "exp-cost",
+  "date": "2026-12-07",
+  "cells": 4194304,
+  "load1": 18.04,
+  "forced": false,
+  "exp": {
+    "double_ms": 19.8,
+    "double_ns_cell": 4.7,
+    "float_ms": 7.4,
+    "float_ns_cell": 1.8,
+    "ratio": 2.68
+  },
+  "tanh": {
+    "double_ms": 9.1,
+    "double_ns_cell": 2.2,
+    "float_ms": 7.3,
+    "float_ns_cell": 1.7,
+    "ratio": 1.26
+  },
+  "machine": {
+    "platform": "Linux-7.3.8-300.fc45.x86_64-x86_64-with-glibc2.44",
+    "cpu_count": 28
+  }
+}
