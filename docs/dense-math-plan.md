@@ -62,6 +62,23 @@ numerics.
 is 116 ms for 200 calls at `par` 0 and `par` 4, on 1 thread and on 16. The split axis is
 rows, and a one-row product has none.
 
+The same split, on square products, is a policy problem rather than a threshold one. `par` is a
+`Nat` chosen where the layer is built; the thread count is chosen when the binary runs. Min of
+five runs at load ~2, `demo/bench_matmul.bend` (`1 thread` pinned to CPU 3; `16 threads`
+unpinned, because pinning them all to one core is not a threaded measurement):
+
+| n | 1 thread par 0 / 2 / 4 | 16 threads par 0 / 2 / 4 |
+|---|---:|---:|
+| 256 | 2 / 3 / 3 ms | 2 / 3 / 2 ms |
+| 512 | 19 / 23 / 25 ms | 17 / 13 / **10** ms (1.7x) |
+| 1024 | 156 / 173 / 182 ms | 142 / 92 / **55** ms (2.6x) |
+
+So one binary gives up 1.7-2.6x when run on 16 threads, or pays 11-32% when run on one. PyTorch
+and every BLAS pick the thread count and the blocking at run time; Bend can do the same and does
+not: `IO.thread_count()` exists (bendlang#971, completed — it returns 1, 16 and 28 for
+`--threads 1`, `--threads 16` and no flag here), and the demo harness ignores it. This is our
+policy to fix, not the compiler's.
+
 ## 2. What a small-op cost looks like in PyTorch
 
 `torch.nn.functional.rms_norm` on 4096x1024 runs **24 aten ops**, nine of them conversions or
