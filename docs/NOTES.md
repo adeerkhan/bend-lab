@@ -3592,3 +3592,37 @@ the HiT data/patching helpers in v2-v4, twin ops in the GLM53/Mamba3 twins, and
 the DiT value patterns. `make validate QUICK=1` passes in 22 s (run 509);
 `test_flow2d.py`, `test_glm53_lin_dense.py` and the modified test imports pass.
 The historical `scripts/reuse.py` and `sort_defs.py` stay: NOTES documents them.
+
+## 2026-12-07 — decode shape: batch 1 does not rescue the GEMV, and the numbers say why
+
+The open question after the per-op map was whether Bend's design (static shapes, no
+dispatcher, no allocation per op) pays off where PyTorch's big advantages do not apply:
+a single row, one core. Measured on the reference machine (i7-14700HX, AVX2, no AVX-512),
+CPU 3 only, `torch.set_num_threads(1)`:
+
+step = `rms_norm(576)` → `linear(576→1536)` → `silu` → `linear(1536→576)`, one row,
+median of five runs of 2,000 steps (per-op: 500). Bend 2.0.40 via `bend`, PyTorch 2.14.1
+eager (torch.compile is unavailable on Python 3.15).
+
+| | Bend µs | torch µs | |
+|---|---:|---:|---|
+| step | 824 | 119 | 6.9x behind |
+| rms_norm | 2.0 | 5.6 | **2.8x ahead** |
+| linear 576x1536 | 412 | 53.4 | 7.7x behind |
+| silu | 6.0 | 1.2 | 5.0x behind |
+| linear 1536x576 | 404 | 49.6 | 8.1x behind |
+
+Two things this settles. First, the dispatcher is 7.5% of PyTorch's step (110 µs of op
+time against 119 µs wall): a runtime that eliminated dispatch entirely would still be
+behind by ~8x, so dispatch is not the lever it was hoped to be at this size. Second,
+the 1,536x576 GEMV reads 3.5 MB in 53 µs — 66 GB/s, at the machine's memory roofline —
+while Bend's 404 µs is 2 cycles per multiply-add, i.e. exactly its scalar mul-then-add
+ceiling. PyTorch is bandwidth-bound and Bend is compute-bound, so the gap is the SIMD
+width again, now measured at the shape where Bend was supposed to look best.
+
+What is left of the thesis is narrower and more interesting: Bend is ahead on the
+elementwise and reduction ops (2.8x on `rms_norm`), the ops PyTorch runs as separate
+kernels with a dispatch each. Any future case for comparing favourably has to come from
+chains of cheap, fuseable elementwise work at small sizes, not from matmuls. Nothing
+here supports a performance PR; it argues that the dense-math gap is the compiler's to
+close, and that the honest deliverable is the map.
