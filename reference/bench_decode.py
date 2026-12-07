@@ -100,8 +100,10 @@ def main():
     max_load = float(os.environ.get("MAX_LOAD", "1.0"))
     forced = os.environ.get("FORCE") == "1"
     if load > max_load and not forced:
-        raise SystemExit(f"refusing: load average {load} > MAX_LOAD={max_load} "
-                         f"(FORCE=1 runs anyway and records the load)")
+        print(f"refusing: load average {load} > MAX_LOAD={max_load} "
+              f"(FORCE=1 runs anyway and records the load)", file=sys.stderr)
+        sys.exit(2)  # scripts/bench_ab.sh's convention for "not a measurement"
+
     if hasattr(os, "sched_getaffinity"):
         os.sched_setaffinity(0, {PIN})
 
