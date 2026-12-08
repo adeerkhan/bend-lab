@@ -18,8 +18,14 @@
 import Base
 import bend-ml-tensor-array@0.1.20.0/main.bend as TA
 
-# y (m) = W (m x k) · x (k), into y's cells; the three arrays come back
-def gemv(m: U32, k: U32, W: Array<F32>, x: Array<F32>, y: Array<F32>) ->
+# Wp (m x k) = W (m x k) in the 8-wide tile order; run once per weight matrix
+def pack(m: U32, k: U32, W: Array<F32>, Wp: Array<F32>) ->
+  IO(Array<F32>):
+  import "./gemv.c"
+  import "./gemv.js"
+
+# y (m) = Wp (m x k, packed) · x (k), into y's cells; the three arrays come back
+def gemv(m: U32, k: U32, Wp: Array<F32>, x: Array<F32>, y: Array<F32>) ->
   IO(Array<F32> & (Array<F32> & Array<F32>)):
   import "./gemv.c"
   import "./gemv.js"
@@ -70,6 +76,11 @@ def ca(-r: Nat, -c: Nat, m: TA.Mat<r, c>) -> Array<F32>:
 
 # one shape: the SIMD effect against tensor-array's product, cell by cell as words.
 # The values are thirds, so no sum is exact and a different summation order shows.
+def tuple1(r: Array<F32> & Array<F32>) -> Array<F32>:
+  match r:
+    case Tuple{a, b}:
+      a
+
 def shape(~m: Nat, ~k: Nat, u: Unit) -> IO(Unit):
   # k is needed twice (the row length and the gemv's argument), so it is taken as +
   do IO<Unit>:
@@ -78,7 +89,9 @@ def shape(~m: Nat, ~k: Nat, u: Unit) -> IO(Unit):
     x1 : TA.Mat<1n, k> <- IO.pure(TA.Mat<1n, k>, TA.Mat.from_list(1n, k, vals(k, 5n)))
     x2 : TA.Mat<1n, k> <- IO.pure(TA.Mat<1n, k>, TA.Mat.from_list(1n, k, vals(k, 5n)))
     y0 : TA.Mat<1n, m> <- IO.pure(TA.Mat<1n, m>, TA.Mat.zeros(1n, m))
-    r : Array<F32> & (Array<F32> & Array<F32>) <- gemv(U32.from_nat(m), U32.from_nat(k), ca(m, k, w1), ca(1n, k, x1), ca(1n, m, y0))
+    wp : TA.Mat<m, k> <- IO.pure(TA.Mat<m, k>, TA.Mat.zeros(m, k))
+    wp1 : Array<F32> <- pack(U32.from_nat(m), U32.from_nat(k), ca(m, k, w1), ca(m, k, wp))
+    r : Array<F32> & (Array<F32> & Array<F32>) <- gemv(U32.from_nat(m), U32.from_nat(k), wp1, ca(1n, k, x1), ca(1n, m, y0))
     y : TA.Mat<1n, m> <- IO.pure(TA.Mat<1n, m>, take3(m, r))
     z : TA.Mat<1n, m> <- IO.pure(TA.Mat<1n, m>, take_ref(m, k, TA.Mat.matmul_nt(1n, k, m, 0n, x2, w2)))
     first : Nat <- walk(m, lst1(m, TA.Mat.to_list(1n, m, y)), lst1(m, TA.Mat.to_list(1n, m, z)), 0n, True{})
@@ -137,6 +150,11 @@ def yof(am: TA.Mat<1n, BM()>) -> Array<F32>:
     case TA.Mat{a}:
       a
 
+def pof(am: TA.Mat<BM(), BK()>) -> Array<F32>:
+  match am:
+    case TA.Mat{a}:
+      a
+
 def bx() -> TA.Mat<1n, BK()>: TA.Mat.from_list(1n, BK(), bvals(BK(), 5n))
 def bw() -> TA.Mat<BM(), BK()>: TA.Mat.fill(BM(), BK(), 1.0)
 def by() -> TA.Mat<1n, BM()>: TA.Mat.zeros(1n, BM())
@@ -144,10 +162,12 @@ def by() -> TA.Mat<1n, BM()>: TA.Mat.zeros(1n, BM())
 def timed(u: Unit) -> IO(Unit):
   do IO<Unit>:
     W1 : Array<F32> <- IO.pure(Array<F32>, wof(bw()))
+    P1 : Array<F32> <- IO.pure(Array<F32>, pof(TA.Mat.zeros(BM(), BK())))
+    Pp : Array<F32> <- pack(U32.from_nat(BM()), U32.from_nat(BK()), W1, P1)
     x1 : Array<F32> <- IO.pure(Array<F32>, xof(bx()))
     y1 : Array<F32> <- IO.pure(Array<F32>, yof(by()))
     t0 : Nat <- IO.now()
-    bloop(BI(), Tuple{W1, Tuple{x1, y1}})
+    bloop(BI(), Tuple{Pp, Tuple{x1, y1}})
     t1 : Nat <- IO.now()
     IO.print("simd gemv  per call us=" ++ Nat.show(Nat.div(Nat.mul(Nat.sub(t1, t0), 1000n), BI())))
     r0 : TA.MMulNT<1n, BK(), BM()> <- IO.pure(TA.MMulNT<1n, BK(), BM()>, TA.Mat.matmul_nt(1n, BK(), BM(), 0n, bx(), bw()))
