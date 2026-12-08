@@ -1,0 +1,171 @@
+# A SIMD product inside Bend, as a library effect: y = W · x for one row, with the
+# C lane using AVX2 and the JS lane the scalar loop. This is the prototype for
+# bendlang/bend#2379.
+#
+# PROVEN: the bits. Seven shapes (m = 64/61/16/8, k = 36/37/35/1/4/5, so the tile
+# tail, the rotation for k mod 4 != 0 and m not divisible by 8 all run) are cell
+# for cell equal to tensor-array's own matmul_nt, on inexact values. The check
+# bites: dropping the rotation in the AVX combine reports a mismatch.
+#
+# PENDING: the speed. The effect call goes through the IO work machinery, whose
+# per-call cost could not be separated from the kernel on a machine at load 15-37;
+# the numbers printed below are only meaningful pinned on an idle machine. If that
+# overhead is large, it is itself an argument for #2379's shape -- a *pure* Array
+# primitive, not an effect.
+
+#   bend bench/simd_gemv/main.bend -o .scratch/simd_gemv
+#   .scratch/simd_gemv +RTS --threads 1 -RTS
+import Base
+import bend-ml-tensor-array@0.1.20.0/main.bend as TA
+
+# y (m) = W (m x k) · x (k), into y's cells; the three arrays come back
+def gemv(m: U32, k: U32, W: Array<F32>, x: Array<F32>, y: Array<F32>) ->
+  IO(Array<F32> & (Array<F32> & Array<F32>)):
+  import "./gemv.c"
+  import "./gemv.js"
+
+def ITERS() -> Nat: 2000n
+
+def vals(+k: Nat, +i: Nat) -> List<&2, F32>:
+  match k:
+    case 0n:
+      Nil{}
+    case 1n+q:
+      Con{(((F32.from_nat(Nat.mod(Nat.mul(i, 7n), 11n)) - 5.0 : F32) / 3.0 : F32)), vals(q, Nat.add(i, 1n))}
+
+# the first cell that differs, compared as words through lists, or m (all equal).
+# One self-recursive walk with its fuel and all state as binders, matched left to right.
+def walk(+left: Nat, xs: List<&2, F32>, ys: List<&2, F32>, +i: Nat, +ok: Bool) -> IO(Nat):
+  match left xs ys ok:
+    case 0n _ _ _:
+      IO.pure(Nat, i)
+    case 1n+q Nil{} _ _:
+      IO.pure(Nat, i)
+    case 1n+q Con{h, t} Nil{} _:
+      IO.pure(Nat, i)
+    case 1n+q Con{h, t} Con{+h2, t2} True{}:
+      walk(q, t, t2, Nat.add(i, 1n), U32.is_eq(F32.bits(h), F32.bits(h2)))
+    case 1n+q Con{h, t} Con{+h2, t2} False{}:
+      IO.pure(Nat, i)
+
+def lst1(-m: Nat, ml: TA.ML<1n, m>) -> List<&2, F32>:
+  match ml:
+    case TA.ML{mat, l}:
+      l
+
+def take3(-m: Nat, r: Array<F32> & (Array<F32> & Array<F32>)) -> TA.Mat<1n, m>:
+  match r:
+    case Tuple{w, Tuple{x, y}}:
+      TA.Mat{y}
+
+def take_ref(-m: Nat, -k: Nat, r: TA.MMulNT<1n, k, m>) -> TA.Mat<1n, m>:
+  match r:
+    case TA.MMulNT{x, w, z}:
+      z
+
+def ca(-r: Nat, -c: Nat, m: TA.Mat<r, c>) -> Array<F32>:
+  match m:
+    case TA.Mat{a}:
+      a
+
+# one shape: the SIMD effect against tensor-array's product, cell by cell as words.
+# The values are thirds, so no sum is exact and a different summation order shows.
+def shape(~m: Nat, ~k: Nat, u: Unit) -> IO(Unit):
+  # k is needed twice (the row length and the gemv's argument), so it is taken as +
+  do IO<Unit>:
+    w1 : TA.Mat<m, k> <- IO.pure(TA.Mat<m, k>, TA.Mat.from_list(m, k, vals(Nat.mul(m, k), 0n)))
+    w2 : TA.Mat<m, k> <- IO.pure(TA.Mat<m, k>, TA.Mat.from_list(m, k, vals(Nat.mul(m, k), 0n)))
+    x1 : TA.Mat<1n, k> <- IO.pure(TA.Mat<1n, k>, TA.Mat.from_list(1n, k, vals(k, 5n)))
+    x2 : TA.Mat<1n, k> <- IO.pure(TA.Mat<1n, k>, TA.Mat.from_list(1n, k, vals(k, 5n)))
+    y0 : TA.Mat<1n, m> <- IO.pure(TA.Mat<1n, m>, TA.Mat.zeros(1n, m))
+    r : Array<F32> & (Array<F32> & Array<F32>) <- gemv(U32.from_nat(m), U32.from_nat(k), ca(m, k, w1), ca(1n, k, x1), ca(1n, m, y0))
+    y : TA.Mat<1n, m> <- IO.pure(TA.Mat<1n, m>, take3(m, r))
+    z : TA.Mat<1n, m> <- IO.pure(TA.Mat<1n, m>, take_ref(m, k, TA.Mat.matmul_nt(1n, k, m, 0n, x2, w2)))
+    first : Nat <- walk(m, lst1(m, TA.Mat.to_list(1n, m, y)), lst1(m, TA.Mat.to_list(1n, m, z)), 0n, True{})
+    IO.print("m=" ++ Nat.show(m) ++ " k=" ++ Nat.show(k) ++ " mismatch at " ++ Nat.show(first) ++ " of " ++ Nat.show(m))
+
+# ---- timing at the decode shape: 1 x 576 x 1536 (the FF expansion of SmolLM2-135M) ----
+# Both loops thread what the call returns, so neither rebuilds its operands inside the
+# timed region -- the same discipline as the decode harness. The effect packs the weights
+# on every call (~1.4 us), which is included.
+
+def BM() -> Nat: 1536n
+def BK() -> Nat: 576n
+def BI() -> Nat: 2000n
+
+def bvals(+k: Nat, +i: Nat) -> List<&2, F32>:
+  match k:
+    case 0n:
+      Nil{}
+    case 1n+q:
+      Con{(((F32.from_nat(Nat.mod(Nat.mul(i, 7n), 11n)) - 5.0 : F32) / 3.0 : F32)), bvals(q, Nat.add(i, 1n))}
+
+def bloop(+k: Nat, r: Array<F32> & (Array<F32> & Array<F32>)) -> IO(Unit):
+  match k:
+    case 0n:
+      IO.pure(Unit, Unit{})
+    case 1n+q:
+      match r:
+        case Tuple{W, Tuple{x, y}}:
+          do IO<Unit>:
+            r2 : Array<F32> & (Array<F32> & Array<F32>) <- gemv(U32.from_nat(BM()), U32.from_nat(BK()), W, x, y)
+            bloop(q, r2)
+
+def mloop(+k: Nat, r: TA.MMulNT<1n, BK(), BM()>) -> IO(Unit):
+  match k:
+    case 0n:
+      IO.pure(Unit, Unit{})
+    case 1n+q:
+      match r:
+        case TA.MMulNT{x, w, z}:
+          do IO<Unit>:
+            r2 : TA.MMulNT<1n, BK(), BM()> <- IO.pure(TA.MMulNT<1n, BK(), BM()>, TA.Mat.matmul_nt(1n, BK(), BM(), 0n, x, w))
+            mloop(q, r2)
+
+def wof(am: TA.Mat<BM(), BK()>) -> Array<F32>:
+  match am:
+    case TA.Mat{a}:
+      a
+
+def xof(am: TA.Mat<1n, BK()>) -> Array<F32>:
+  match am:
+    case TA.Mat{a}:
+      a
+
+def yof(am: TA.Mat<1n, BM()>) -> Array<F32>:
+  match am:
+    case TA.Mat{a}:
+      a
+
+def bx() -> TA.Mat<1n, BK()>: TA.Mat.from_list(1n, BK(), bvals(BK(), 5n))
+def bw() -> TA.Mat<BM(), BK()>: TA.Mat.fill(BM(), BK(), 1.0)
+def by() -> TA.Mat<1n, BM()>: TA.Mat.zeros(1n, BM())
+
+def timed(u: Unit) -> IO(Unit):
+  do IO<Unit>:
+    W1 : Array<F32> <- IO.pure(Array<F32>, wof(bw()))
+    x1 : Array<F32> <- IO.pure(Array<F32>, xof(bx()))
+    y1 : Array<F32> <- IO.pure(Array<F32>, yof(by()))
+    t0 : Nat <- IO.now()
+    bloop(BI(), Tuple{W1, Tuple{x1, y1}})
+    t1 : Nat <- IO.now()
+    IO.print("simd gemv  per call us=" ++ Nat.show(Nat.div(Nat.mul(Nat.sub(t1, t0), 1000n), BI())))
+    r0 : TA.MMulNT<1n, BK(), BM()> <- IO.pure(TA.MMulNT<1n, BK(), BM()>, TA.Mat.matmul_nt(1n, BK(), BM(), 0n, bx(), bw()))
+    t2 : Nat <- IO.now()
+    mloop(BI(), r0)
+    t3 : Nat <- IO.now()
+    IO.print("matmul_nt  per call us=" ++ Nat.show(Nat.div(Nat.mul(Nat.sub(t3, t2), 1000n), BI())))
+
+def all(u: Unit) -> IO(Unit):
+  do IO<Unit>:
+    shape(~64n, ~36n, Unit{})
+    shape(~64n, ~37n, Unit{})
+    shape(~61n, ~35n, Unit{})
+    shape(~61n, ~36n, Unit{})
+    shape(~16n, ~1n, Unit{})
+    shape(~16n, ~4n, Unit{})
+    shape(~8n, ~5n, Unit{})
+    timed(Unit{})
+
+def main() -> IO(Unit):
+  all(Unit{})
