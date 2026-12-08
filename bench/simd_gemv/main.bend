@@ -54,17 +54,17 @@ def walk(+left: Nat, xs: List<&2, F32>, ys: List<&2, F32>, +i: Nat, +ok: Bool) -
     case 1n+q Con{h, t} Con{+h2, t2} False{}:
       IO.pure(Nat, i)
 
-def lst1(-m: Nat, ml: TA.ML<1n, m>) -> List<&2, F32>:
+def lst1(~m: Nat, ml: TA.ML<1n, m>) -> List<&2, F32>:
   match ml:
     case TA.ML{mat, l}:
       l
 
-def take3(-m: Nat, r: Array<F32> & (Array<F32> & Array<F32>)) -> TA.Mat<1n, m>:
+def take3(~m: Nat, r: Array<F32> & (Array<F32> & Array<F32>)) -> TA.Mat<1n, m>:
   match r:
     case Tuple{w, Tuple{x, y}}:
       TA.Mat{y}
 
-def take_ref(-m: Nat, -k: Nat, r: TA.MMulNT<1n, k, m>) -> TA.Mat<1n, m>:
+def take_ref(~m: Nat, ~k: Nat, r: TA.MMulNT<1n, k, m>) -> TA.Mat<1n, m>:
   match r:
     case TA.MMulNT{x, w, z}:
       z
@@ -97,13 +97,10 @@ def shape(~m: Nat, ~k: Nat, u: Unit) -> IO(Unit):
     first : Nat <- walk(m, lst1(m, TA.Mat.to_list(1n, m, y)), lst1(m, TA.Mat.to_list(1n, m, z)), 0n, True{})
     IO.print("m=" ++ Nat.show(m) ++ " k=" ++ Nat.show(k) ++ " mismatch at " ++ Nat.show(first) ++ " of " ++ Nat.show(m))
 
-# ---- timing at the decode shape: 1 x 576 x 1536 (the FF expansion of SmolLM2-135M) ----
+# ---- timing at the decode shapes: 1 x 576 x 1536 and 1 x 1536 x 576 (SmolLM2-135M's FF) ----
 # Both loops thread what the call returns, so neither rebuilds its operands inside the
-# timed region -- the same discipline as the decode harness. The effect packs the weights
-# on every call (~1.4 us), which is included.
+# timed region. The weights are packed once, outside it.
 
-def BM() -> Nat: 1536n
-def BK() -> Nat: 576n
 def BI() -> Nat: 2000n
 
 def bvals(+k: Nat, +i: Nat) -> List<&2, F32>:
@@ -113,68 +110,65 @@ def bvals(+k: Nat, +i: Nat) -> List<&2, F32>:
     case 1n+q:
       Con{(((F32.from_nat(Nat.mod(Nat.mul(i, 7n), 11n)) - 5.0 : F32) / 3.0 : F32)), bvals(q, Nat.add(i, 1n))}
 
-def bloop(+k: Nat, r: Array<F32> & (Array<F32> & Array<F32>)) -> IO(Unit):
-  match k:
+def bloop(~m: Nat, ~k: Nat, +n: Nat, r: Array<F32> & (Array<F32> & Array<F32>)) -> IO(Unit):
+  match n:
     case 0n:
       IO.pure(Unit, Unit{})
     case 1n+q:
       match r:
         case Tuple{W, Tuple{x, y}}:
           do IO<Unit>:
-            r2 : Array<F32> & (Array<F32> & Array<F32>) <- gemv(U32.from_nat(BM()), U32.from_nat(BK()), W, x, y)
-            bloop(q, r2)
+            r2 : Array<F32> & (Array<F32> & Array<F32>) <- gemv(U32.from_nat(m), U32.from_nat(k), W, x, y)
+            bloop(~m, ~k, q, r2)
 
-def mloop(+k: Nat, r: TA.MMulNT<1n, BK(), BM()>) -> IO(Unit):
-  match k:
+def mloop(~m: Nat, ~k: Nat, +n: Nat, r: TA.MMulNT<1n, k, m>) -> IO(Unit):
+  match n:
     case 0n:
       IO.pure(Unit, Unit{})
     case 1n+q:
       match r:
         case TA.MMulNT{x, w, z}:
           do IO<Unit>:
-            r2 : TA.MMulNT<1n, BK(), BM()> <- IO.pure(TA.MMulNT<1n, BK(), BM()>, TA.Mat.matmul_nt(1n, BK(), BM(), 0n, x, w))
-            mloop(q, r2)
+            r2 : TA.MMulNT<1n, k, m> <- IO.pure(TA.MMulNT<1n, k, m>, TA.Mat.matmul_nt(1n, k, m, 0n, x, w))
+            mloop(~m, ~k, q, r2)
 
-def wof(am: TA.Mat<BM(), BK()>) -> Array<F32>:
+def wof(~m: Nat, ~k: Nat, am: TA.Mat<m, k>) -> Array<F32>:
   match am:
     case TA.Mat{a}:
       a
 
-def xof(am: TA.Mat<1n, BK()>) -> Array<F32>:
+def xof(~k: Nat, am: TA.Mat<1n, k>) -> Array<F32>:
   match am:
     case TA.Mat{a}:
       a
 
-def yof(am: TA.Mat<1n, BM()>) -> Array<F32>:
+def yof(~m: Nat, am: TA.Mat<1n, m>) -> Array<F32>:
   match am:
     case TA.Mat{a}:
       a
 
-def pof(am: TA.Mat<BM(), BK()>) -> Array<F32>:
-  match am:
-    case TA.Mat{a}:
-      a
+def bx(~k: Nat) -> TA.Mat<1n, k>: TA.Mat.from_list(1n, k, bvals(k, 5n))
+def bw(~m: Nat, ~k: Nat) -> TA.Mat<m, k>: TA.Mat.fill(m, k, 1.0)
+def by(~m: Nat) -> TA.Mat<1n, m>: TA.Mat.zeros(1n, m)
 
-def bx() -> TA.Mat<1n, BK()>: TA.Mat.from_list(1n, BK(), bvals(BK(), 5n))
-def bw() -> TA.Mat<BM(), BK()>: TA.Mat.fill(BM(), BK(), 1.0)
-def by() -> TA.Mat<1n, BM()>: TA.Mat.zeros(1n, BM())
-
-def timed(u: Unit) -> IO(Unit):
+def product(~m: Nat, ~k: Nat, u: Unit) -> IO(Unit):
   do IO<Unit>:
-    W1 : Array<F32> <- IO.pure(Array<F32>, wof(bw()))
-    P1 : Array<F32> <- IO.pure(Array<F32>, pof(TA.Mat.zeros(BM(), BK())))
-    Pp : Array<F32> <- pack(U32.from_nat(BM()), U32.from_nat(BK()), W1, P1)
-    x1 : Array<F32> <- IO.pure(Array<F32>, xof(bx()))
-    y1 : Array<F32> <- IO.pure(Array<F32>, yof(by()))
+    W1 : Array<F32> <- IO.pure(Array<F32>, wof(~m, ~k, bw(~m, ~k)))
+    P1 : Array<F32> <- IO.pure(Array<F32>, wof(~m, ~k, TA.Mat.zeros(m, k)))
+    Pp : Array<F32> <- pack(U32.from_nat(m), U32.from_nat(k), W1, P1)
+    x1 : Array<F32> <- IO.pure(Array<F32>, xof(k, bx(~k)))
+    y1 : Array<F32> <- IO.pure(Array<F32>, yof(m, by(~m)))
     t0 : Nat <- IO.now()
-    bloop(BI(), Tuple{Pp, Tuple{x1, y1}})
+    bloop(~m, ~k, BI(), Tuple{Pp, Tuple{x1, y1}})
     t1 : Nat <- IO.now()
-    IO.print("simd gemv  per call us=" ++ Nat.show(Nat.div(Nat.mul(Nat.sub(t1, t0), 1000n), BI())))
-    r0 : TA.MMulNT<1n, BK(), BM()> <- IO.pure(TA.MMulNT<1n, BK(), BM()>, TA.Mat.matmul_nt(1n, BK(), BM(), 0n, bx(), bw()))
+    IO.print("m=" ++ Nat.show(m) ++ " k=" ++ Nat.show(k)
+      ++ " simd gemv per call us=" ++ Nat.show(Nat.div(Nat.mul(Nat.sub(t1, t0), 1000n), BI())))
+    r0 : TA.MMulNT<1n, k, m> <- IO.pure(TA.MMulNT<1n, k, m>, TA.Mat.matmul_nt(1n, k, m, 0n, bx(~k), bw(~m, ~k)))
     t2 : Nat <- IO.now()
-    mloop(BI(), r0)
+    mloop(~m, ~k, BI(), r0)
     t3 : Nat <- IO.now()
-    IO.print("matmul_nt  per call us=" ++ Nat.show(Nat.div(Nat.mul(Nat.sub(t3, t2), 1000n), BI())))
+    IO.print("m=" ++ Nat.show(m) ++ " k=" ++ Nat.show(k)
+      ++ " matmul_nt per call us=" ++ Nat.show(Nat.div(Nat.mul(Nat.sub(t3, t2), 1000n), BI())))
 
 def all(u: Unit) -> IO(Unit):
   do IO<Unit>:
@@ -185,7 +179,8 @@ def all(u: Unit) -> IO(Unit):
     shape(~16n, ~1n, Unit{})
     shape(~16n, ~4n, Unit{})
     shape(~8n, ~5n, Unit{})
-    timed(Unit{})
+    product(~1536n, ~576n, Unit{})
+    product(~576n, ~1536n, Unit{})
 
 def main() -> IO(Unit):
   all(Unit{})
