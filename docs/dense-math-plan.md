@@ -29,6 +29,25 @@ At a decode step the same work is 2.0 us (rms_norm) + 6.0 us (silu) per layer, a
 816 us of GEMV per layer, so fusion is worth about **1%** of a decode step. It matters for
 large, memory-bound chains, not for small ones.
 
+### b0. The decode step with SIMD products: level with PyTorch
+
+The 5.8x GEMV, put into the whole four-op step (`rms_norm(576)` -> `linear(576,1536)` -> `silu` ->
+`linear(1536,576)`, one row, the weights packed once, the two products through the C effect and
+the norm and silu through BendTorch's layers), one thread pinned, load ~0.4:
+
+| | us a step |
+|---|---:|
+| BendTorch layers (`make bench-decode`) | 659 |
+| PyTorch eager (same run, one thread) | 120.8 |
+| the SIMD-effect step | **126** |
+
+So at one row the step goes from 5.46x behind to 1.05x behind -- level -- with the products
+bit-identical to tensor-array's. Two things it does not mean: the effect is foreign C (a
+`Layer.fwd` is pure, and a foreign def must return `IO(...)`, so this cannot be a real `Layer`
+without a language change), and the JS lane was not exercised. It is the first workload in this
+map where Bend's design is level with PyTorch, and it is the one the 2.8x rms_norm already
+hinted at: small ops, one row, no BLAS advantage to give away.
+
 ### b. The SIMD ceiling
 
 Two kernels, same summation order per output cell (ascending k), `-ffp-contract=off`,
