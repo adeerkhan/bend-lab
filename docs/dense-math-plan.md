@@ -148,6 +148,32 @@ taskset -c 3 make bench-decode     # refuses above MAX_LOAD=1.0; FORCE=1 records
 The aten-op counts come from `torch.profiler` on one `F.rms_norm` and one `F.layer_norm`
 call at 4096x1024, counting events whose name starts with `aten::`.
 
+## 2c. Attention fusion is not the 10x it was assumed to be
+
+`make bench-attn-ceiling` (`bench/attn_ceiling/kernel.c`, scalar C, one head, hd 64, min of
+the runs):
+
+| t | scores | materialized (Bend's form) | naive online | blocked (FlashAttention's) | max rel |
+|---:|---:|---:|---:|---:|---:|
+| 256 | 0.3 MB | 1.6 ms | 2.5 ms (0.64x) | 1.6 ms (1.04x) | 1.0e-3 |
+| 1024 | 4.2 MB | 28.6 ms | 40.2 ms (0.71x) | 25.7 ms (1.11x) | 2.6e-3 |
+| 4096 | 67.1 MB | 450.1 ms | 626.9 ms (0.72x) | 395.1 ms (1.14x) | 9.9e-3 |
+
+Two things this corrects. First, **naive online softmax is slower than materializing** (0.64-0.72x):
+it rescales the output accumulator on every key, so it does roughly twice the arithmetic for a
+memory saving that does not matter yet. The blocked form (one rescale per block of keys) is the
+only version that wins, and it wins **1.04-1.14x**, not 10x: at hd 64 the dot products dominate,
+and the score matrix is a few percent of the time even at t = 4096 where it is 67 MB. Second,
+**the bits move**: 1e-3 to 1e-2 relative at the output, because the online form rounds a different
+sequence of rescalings. A fused attention is therefore a banner, not a drop-in, under BendTorch's
+bit-exact promise.
+
+So attention's 20-39x gap against PyTorch is not the materialized score matrix. It is the
+efficiency of the dots and the per-head slicing around them -- the same SIMD story as every other
+product -- and the memory argument only becomes dominant at contexts far past what this probe
+covers. The fused kernel is worth having for memory at long context; it is not the performance fix,
+and the plan should not spend a week on it expecting one.
+
 ## 3. The plan, ranked
 
 1. **A tiled vectorised GEMV, with packed weights.** Owner: compiler (a vector type) or a
