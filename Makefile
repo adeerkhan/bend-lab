@@ -294,6 +294,9 @@ bench-ew-chain:   ## a three-op elementwise chain, fused against three passes (r
 bench-mm-ceiling: ## the bit-exact blocked SIMD matmul ceiling, against the scalar loop (refused above MAX_LOAD)
 	$(PY) reference/bench_mm_ceiling.py
 
+bench-attn-ceiling: ## attention, materialized against online softmax, in scalar C (refused above MAX_LOAD)
+	$(PY) reference/bench_attn_ceiling.py
+
 bench-exp-cost:   ## F32.exp as (f32)exp(double) against expf (refused above MAX_LOAD)
 	$(PY) reference/bench_exp_cost.py
 
