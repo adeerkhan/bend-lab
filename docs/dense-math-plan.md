@@ -55,6 +55,24 @@ caps at half of that for the same vector width, so the bit-exact ceiling is ~78 
 (derived, not measured) against Bend's 18 today: about 4x is available without changing the
 numerics.
 
+### c0. The elementwise parallel ceiling
+
+Before giving the elementwise kernels a `par` lane, the ceiling: 30 passes over 4096x1024, one
+array sequentially against 8 independent arrays of 512x1024 in a parallel let per pass (sharing
+nothing, so no clone or join is paid for), 16 threads over cores 0-15, load ~4.9:
+
+| | ms for 30 passes |
+|---|---:|
+| sequential, one array | 43 |
+| 8 tasks in parallel | **26** (1.65x) |
+
+So the ceiling is 1.65x, not the 8x the core count suggests: the passes are memory-bound, and
+this machine's bandwidth does not scale with its cores (480 MB in 43 ms is 11 GB/s on one core,
+18 GB/s on eight). A safe split would pay a clone (~0.63 of a pass, measured) and a join on top of
+that, so the lane would be worth less than the 2.44x fusion already gives. The elementwise `par`
+lane is rejected on this evidence, and the same bandwidth ceiling explains why a two-way split of
+a norm measured 1.65x on 16 threads.
+
 ### c. Threads at decode
 
 `split_depth(4, 1, 1536, 576) = 0`: a one-row product is 884k multiply-adds, below the
