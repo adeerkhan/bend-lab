@@ -20,11 +20,15 @@ function gemv(m, k, W, x, y) {
   for (let o = 0; o < m; o++) {
     let s = [0, 0, 0, 0];
     for (let kk = 0; kk < k; kk++) {
-      s[kk & 3] += W[Math.floor(o / 8) * k * 8 + kk * 8 + (o % 8)] * x[kk];
+      // JS numbers are doubles: each F32 op is rounded to F32 by hand, as the C lane's floats are
+      s[kk & 3] = Math.fround(s[kk & 3] + Math.fround(W[Math.floor(o / 8) * k * 8 + kk * 8 + (o % 8)] * x[kk]));
     }
     const rot = k & 3;
     const r = [s[rot & 3], s[(1 + rot) & 3], s[(2 + rot) & 3], s[(3 + rot) & 3]];
-    y[o] = (r[0] + r[1]) + (r[2] + r[3]);
+    y[o] = Math.fround(Math.fround(r[0] + r[1]) + Math.fround(r[2] + r[3]));
   }
   return io_tup(W, io_tup(x, y));
 }
+
+io_eff(CID(pack), pack);
+io_eff(CID(gemv), gemv);
