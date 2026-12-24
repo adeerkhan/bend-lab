@@ -1,5 +1,36 @@
 # Notes
 
+## 2026-12-24: k-means precision (#46)
+
+`make session TASK=cluster-precision CMD="scripts/bend-guard.sh reference/.venv/bin/python reference/test_cluster.py"`
+on Linux x86-64 with Bend 2.0.38 and 2.0.40 reproduced a one-round failure
+(runs 530 and 529). Fourteen first coordinates equal 8388612 and the last
+two differ by one in opposite directions. The old centre was 8388610,
+below every input. Squared error rose from 2 to 66. Two large, finite
+distances also exposed the fixed `1e30` initial bound in `nearest`.
+
+Neumaier summation recovered the low bits, including in a mixed-sign column.
+Multiplying by the rounded reciprocal still moved three identical values
+from 8388613 to 8388614 (run 536). Dividing the corrected sum by the count
+fixed that case. The original six-row outputs now round to the same values
+as NumPy (`centre 1` 10.333333, inertia 2.6666667). The new cases use exact
+comparisons. The existing tolerances are unchanged. The search now compares
+against the first distance, preserving the first index on ties.
+
+The same command passed on both compilers (537 and 550). With 2.0.38,
+`make session TASK=cluster-precision CMD="scripts/bend-guard.sh make check-fast"`
+passed 33/33 including the cluster kernel verdict (547). The test imports
+the workspace file directly. `bendenv lock --check` and `bendenv check`
+passed after syncing the local package. No throughput comparison was run.
+
+`make session TASK=cluster-precision CMD="scripts/bend-guard.sh reference/.venv/bin/python reference/test_kmeans.py"`
+on 2.0.38 (561) gave the same wine sizes as NumPy, `[2384, 990, 3123]`,
+and inertia 50645.613 against 50645.64456047263. On 2.0.40 the wine
+experiment fails to build. `bend datasets/main.bend --check-only` in the
+workspace environment (556) reproduces it independently: Base and
+`bend-kit-http@0.36.0.0` both declare `Lost`. The package pin is unchanged.
+The first full `make check` was interrupted by a host restart (555).
+
 ## 2026-11-29 — measurement protocol for model comparisons
 
 - Added `docs/agents/measurement.md`, linked from `AGENTS.md`: one question, a

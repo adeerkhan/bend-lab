@@ -1023,7 +1023,7 @@ path = "main.bend"
 [[package]]
 name = "mlbend-cluster"
 version = "0.1.0.0"
-hash = "0x0c4fbc7d44d2e3e47247a6c1f12c05e0"
+hash = "0x09ca696aaf372f535fec07477f8e8998"
 source = "local"
 dependencies = []
 constructors = []
@@ -1033,7 +1033,7 @@ sha = "6ef84dd63aeee1961133c6d77bf2ce28a2a766a0d67e31eb7cf299bd020122a8"
 path = "LICENSE"
 
 [[package.files]]
-sha = "c038abad5250e9c6a5364f414f996a102e4cdcb7f4c4bf04e6ee0f0b58aa0341"
+sha = "99c2da8ab587f3e04c8e192aba914b567d803eeb84842b8cfcefe849deb2a6ff"
 path = "main.bend"
 
 [[package]]

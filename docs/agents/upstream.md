@@ -6,6 +6,13 @@ The **full bendlang/bend list, with the fixing pull request for each issue**, is
 An artifact that this repository fixed itself is not opened upstream. **BendTorch 2.1.0.0 is the lane's target** (`bendtorch@2.1.0.0`,
 tensor-array `0.1.20.0`, tensor-gpu `0.1.5.2`).
 
+## Blood (2026-12-24)
+
+[anomalyco/blood#3792](https://github.com/anomalyco/blood/issues/3792)
+reports a shared k-means stability case. Padding with a zero column changes
+the accumulation path in Blood. The issue includes a standalone test, a
+power-of-two rescaling that triggers overflow and a diagnostic control.
+
 ## Pin resolution (2026-12-03)
 
 The tensor-array pin stays at `0.1.20.0`. BendTorch 2.1.0.0 is the newest

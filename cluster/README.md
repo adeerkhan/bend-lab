@@ -15,6 +15,11 @@ chose it. A fixed number of rounds is a function of the arguments — there
 is no loop waiting for the centres to settle — so the same rows give the
 same centres and a run is reproducible.
 
+Each column has a running sum and a correction for the low bits lost during
+addition (Neumaier summation). The centre is the corrected sum divided by
+the member count. The nearest-centre search starts with the first actual
+distance and changes its choice only for a strictly smaller distance.
+
 | function | what it does |
 | --- | --- |
 | `fit(k, rounds, rows)` | the `k` centres after `rounds` rounds, and `k` beside them |
@@ -43,13 +48,18 @@ and the proof is a recursion over the rows.
 The labels, the cluster sizes, the inertia and the centres of six fixed
 rows, against the same algorithm in NumPy (`reference/test_cluster.py`),
 and the wine dataset through `examples/unsupervised/kmeans` against
-`reference/test_kmeans.py`. `F32` is not a real number, so no value is
-proved, only tested.
+`reference/test_kmeans.py`. The package test imports the workspace source
+directly. It checks an exact mean before and after translating the data,
+cancellation, a constant column, large finite distances, ties and the
+empty list of centres. These are numerical tests; the law covers label count.
 
 ## The limits, stated
 
 - The centres start at the first `k` rows. That is a starting rule, not an
   optimisation: another start can find another local minimum.
 - The number of rounds is an argument. There is no convergence test.
+- Compensation reduces rounding error. Sums, squared distances and inertia
+  still use `F32` and can overflow. There is no general guarantee that every
+  round reduces inertia.
 - A cluster that loses every row keeps an empty centre, so the indices of
   the clusters never move under a model that is already fitted.
