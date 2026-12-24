@@ -1,5 +1,20 @@
 # Notes
 
+## 2026-12-24: ReLU copy budget (#45)
+
+`make session TASK=relu-copy CMD="scripts/bend-guard.sh reference/.venv/bin/python reference/test_copy_budget.py"`
+passed on Linux x86-64 with Bend 2.0.38 and 2.0.40, BendTorch 2.1.0.0 and
+tensor-array 0.1.20.0 (runs 546 and 545). The executable runs with
+`+RTS --threads 1 --gpu off -RTS`. ReLU on `[-1, 3]` produced `[0, 3]`
+as both output and saved activation. The fixture made one `blk_copy` call.
+An extra input clone left the values unchanged and produced two calls.
+Putting that clone inside the baseline also made the test exit 1 (560).
+
+`make check` discovers `reference/test_copy_budget.py` with the other
+reference tests. Instrumentation changes only the temporary C file. Missing
+or ambiguous hooks fail the check. The count measures calls to this helper
+in the whole fixture. No timing, byte count or GPU behaviour was measured.
+
 ## 2026-12-24: k-means precision (#46)
 
 `make session TASK=cluster-precision CMD="scripts/bend-guard.sh reference/.venv/bin/python reference/test_cluster.py"`

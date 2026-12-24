@@ -212,6 +212,19 @@ the programs that must be refused, and compares every measured number with a
 NumPy or scikit-learn reference. On a cold machine it builds each program once,
 which is the slow part.
 
+It also checks a CPU copy budget for BendTorch ReLU. To run just that test:
+
+```sh
+make session TASK=relu-copy CMD="scripts/bend-guard.sh reference/.venv/bin/python reference/test_copy_budget.py"
+```
+
+The test counts calls to `blk_copy` in temporary generated C, including input
+construction and observation of both the output and saved activation. One
+copy is allowed. A deliberately added clone must exceed that limit without
+changing either value. The test fails if the compiler hook disappears. The
+count covers this one-thread fixture only; it excludes GPU traffic and
+other allocation paths.
+
 `make trace` runs a task's program in trace mode and streams one JSON line per
 step to `results/<task>/trace.jsonl`; `make dash` reads it and prints the live
 page, with the task's record underneath. Neither decides pass or fail, and the
