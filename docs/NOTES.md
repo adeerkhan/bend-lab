@@ -44,7 +44,15 @@ and inertia 50645.613 against 50645.64456047263. On 2.0.40 the wine
 experiment fails to build. `bend datasets/main.bend --check-only` in the
 workspace environment (556) reproduces it independently: Base and
 `bend-kit-http@0.36.0.0` both declare `Lost`. The package pin is unchanged.
+The wine experiment also passed on 2.0.38 (564):
+`make session TASK=cluster-precision CMD="scripts/bend-guard.sh reference/.venv/bin/python reference/experiment.py --task wine-kmeans --out .scratch/cluster-precision --no-latest"`.
+
 The first full `make check` was interrupted by a host restart (555).
+`BEND_MEM=4G BEND_BIN=$HOME/.bend-side/2.0.38/bin/bend TMPDIR=$PWD/.scratch/tmp make session TASK=cluster-copy-full CMD="scripts/bend-guard.sh make PATH=$HOME/.bend-side/2.0.38/bin:$HOME/.elan/bin:$PATH check"`
+reached 98
+passing checks, including the cluster golden output, before the memory
+guard killed a Bend process (569). Both changed references passed through
+`check_all.run` separately (570). The full suite remains unverified.
 
 ## 2026-11-29 — measurement protocol for model comparisons
 

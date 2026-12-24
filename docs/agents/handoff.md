@@ -3,6 +3,30 @@
 One file, overwritten at the end of every session. A fresh agent reads this
 first, then the issue it names, then `AGENTS.md`.
 
+## 2026-12-24 — clustering stability and copy counts
+
+- [Blood #3792](https://github.com/anomalyco/blood/issues/3792) is open
+  with the zero-column test and the scaled overflow case.
+- bend-lab #46: compensated column sums and direct division preserve the
+  Lloyd fixed point (runs 552 and 553 on one and sixteen threads). Starting
+  with the first actual distance fixes the large-distance assignment.
+  `reference/test_cluster.py` passed on Bend 2.0.38 and 2.0.40 (537, 550).
+  The wine comparison and experiment passed on 2.0.38 (561, 564). The 2.0.40 dataset build
+  fails on the duplicate `Lost` constructor (556); see `docs/NOTES.md`.
+- bend-lab #45: the normal reference suite discovers `test_copy_budget.py`.
+  Both compilers passed (545, 546). A regressed baseline exited 1 (560).
+  The counter covers one CPU helper. No compiler or BendTorch edits.
+- `make check-fast` passed 33/33 (547). A restart interrupted full run
+  555; the surviving cluster executable matched all nine pinned lines (563).
+  Full run 569 reached 98 passing checks, including the cluster golden
+  output, before the 4G memory guard killed a Bend process. Run 570 passed
+  both affected references through `check_all.run`. Full verdict pending
+  a run with sufficient memory.
+- Next: `pipeline/main.bend` has a separate column sum. The same sixteen
+  inputs produce a transformed value of 0.9847319 at the exact mean
+  instead of zero (565, 567, 568). The ordinary scaler test passed (559).
+  Test this through `Pipeline.fit` and `transform_row` against StandardScaler.
+
 ## 2026-12-05 — all bend-lab PRs merged; the ANNA/RAD probes are negative
 
 ### Goal
