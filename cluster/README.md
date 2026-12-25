@@ -16,9 +16,11 @@ is no loop waiting for the centres to settle — so the same rows give the
 same centres and a run is reproducible.
 
 Each column has a running sum and a correction for the low bits lost during
-addition (Neumaier summation). The centre is the corrected sum divided by
-the member count. The nearest-centre search starts with the first actual
-distance and changes its choice only for a strictly smaller distance.
+addition (Neumaier summation). The sum and correction are divided separately
+by the member count, then added: combining them first would round the
+correction away at a large sum's magnitude. The nearest-centre search starts
+with the first actual distance and changes its choice only for a strictly
+smaller distance.
 
 | function | what it does |
 | --- | --- |
@@ -51,7 +53,10 @@ and the wine dataset through `examples/unsupervised/kmeans` against
 `reference/test_kmeans.py`. The package test imports the workspace source
 directly. It checks an exact mean before and after translating the data,
 cancellation, a constant column, large finite distances, ties and the
-empty list of centres. These are numerical tests; the law covers label count.
+empty list of centres. `reference/test_cluster_property.py` adds seeded
+small cases measured against an independent float64 Lloyd oracle; centres
+are allowed one F32 representable step, exact fixtures none. These are
+numerical tests; the law covers label count.
 
 ## The limits, stated
 

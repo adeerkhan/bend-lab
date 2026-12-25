@@ -137,14 +137,14 @@ def add_row(cs: List<&2, Column>, row: List<&2, F32>) -> List<&2, Column>:
     case _ _:
       Nil{}
 
-# Divide once. Multiplying by a rounded reciprocal can move even a
-# constant three-row column by one representable step.
+# Divide the sum and its correction separately, then add. Combining them at
+# the full sum's magnitude would round the correction away again.
 def finish_columns(cs: List<&2, Column>, +n: F32) -> List<&2, F32>:
   match cs:
     case Nil{}:
       Nil{}
     case Con{Column{s, correction}, t}:
-      Con{F32.div(F32.add(s, correction), n), finish_columns(t, n)}
+      Con{F32.add(F32.div(s, n), F32.div(correction, n)), finish_columns(t, n)}
 
 def columns(rows: List<&2, List<&2, F32>>, +acc: List<&2, F32>) -> List<&2, Column>:
   zero = List.replicate(Column, List.length(&2, F32, acc), Column{0.0, 0.0})
