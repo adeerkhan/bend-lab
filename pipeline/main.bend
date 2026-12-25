@@ -90,13 +90,67 @@ def zip_div(a: List<&2, F32>, b: List<&2, F32>) -> List<&2, F32>:
         case Nil{}:
           Nil{}
 
-# One row and a number, cell by cell.
-def zip_scale(a: List<&2, F32>, +k: F32) -> List<&2, F32>:
-  match a:
+# Neumaier summation for a column: recover the low bits lost in each add.
+type PipeCol is Data:
+  PipeCol{total: F32, correction: F32}
+
+def pipe_add(c: PipeCol, +x: F32) -> PipeCol:
+  match c:
+    case PipeCol{+s, correction}:
+      +t = F32.add(s, x)
+      lost = Bool.pick(F32, F32.is_ge(F32.abs(s), F32.abs(x)),
+        F32.add(F32.sub(s, t), x), F32.add(F32.sub(x, t), s))
+      PipeCol{t, F32.add(correction, lost)}
+
+def pipe_add_row(cs: List<&2, PipeCol>, row: List<&2, F32>) -> List<&2, PipeCol>:
+  match cs row:
+    case Nil{} Nil{}:
+      Nil{}
+    case Nil{} Con{x, xt}:
+      Con{pipe_add(PipeCol{0.0, 0.0}, x), pipe_add_row(Nil{}, xt)}
+    case Con{c, ct} Con{x, xt}:
+      Con{pipe_add(c, x), pipe_add_row(ct, xt)}
+    case _ _:
+      Nil{}
+
+def pipe_zero(width: Nat) -> List<&2, PipeCol>:
+  List.replicate(PipeCol, width, PipeCol{0.0, 0.0})
+
+def pipe_columns_go(rows: List<&2, List<&2, F32>>, +acc: List<&2, PipeCol>) -> List<&2, PipeCol>:
+  match rows:
+    case Nil{}:
+      acc
+    case Con{h, t}:
+      pipe_columns_go(t, pipe_add_row(acc, h))
+
+def pipe_columns(rows: List<&2, List<&2, F32>>, +acc: List<&2, F32>) -> List<&2, PipeCol>:
+  match rows:
+    case Nil{}:
+      pipe_add_row(pipe_zero(List.length(&2, F32, acc)), acc)
+    case Con{+h, t}:
+      +seed = pipe_add_row(pipe_zero(List.length(&2, F32, h)), acc)
+      pipe_columns_go(t, pipe_add_row(seed, h))
+
+# Divide the sum and correction separately: combining them first loses the
+# correction at the sum's magnitude.
+def pipe_finish(cs: List<&2, PipeCol>, +n: F32) -> List<&2, F32>:
+  match cs:
     case Nil{}:
       Nil{}
-    case Con{ha, ta}:
-      Con{F32.mul(ha, k), zip_scale(ta, k)}
+    case Con{PipeCol{s, correction}, t}:
+      Con{F32.add(F32.div(s, n), F32.div(correction, n)), pipe_finish(t, n)}
+
+# The sum of every column, over the rows.
+def column_sums(rows: List<&2, List<&2, F32>>, +acc: List<&2, F32>) -> List<&2, F32>:
+  pipe_finish(pipe_columns(rows, acc), 1.0)
+
+# The mean of every column.
+def means_of(+rows: List<&2, List<&2, F32>>) -> List<&2, F32>:
+  match rows:
+    case Nil{}:
+      Nil{}
+    case Con{h, t}:
+      pipe_finish(pipe_columns(t, h), F32.from_nat(count_rows(rows)))
 
 # The cells of a row, squared.
 def squares(+a: List<&2, F32>) -> List<&2, F32>:
@@ -106,47 +160,26 @@ def squares(+a: List<&2, F32>) -> List<&2, F32>:
     case Con{+ha, ta}:
       Con{F32.mul(ha, ha), squares(ta)}
 
-# The sum of every column, over the rows.
-def column_sums_go(rows: List<&2, List<&2, F32>>, +acc: List<&2, F32>) -> List<&2, F32>:
+def deviation_rows_go(rows: List<&2, List<&2, F32>>, +means: List<&2, F32>,
+  +acc: List<&2, List<&2, F32>>) -> List<&2, List<&2, F32>>:
   match rows:
     case Nil{}:
       acc
     case Con{h, t}:
-      column_sums_go(t, zip_add(acc, h))
-
-# The sum of every column, over the rows.
-def column_sums(rows: List<&2, List<&2, F32>>) -> List<&2, F32>:
-  match rows:
-    case Nil{}:
-      Nil{}
-    case Con{h, t}:
-      column_sums_go(t, h)
-
-# The mean of every column.
-def means_of(+rows: List<&2, List<&2, F32>>) -> List<&2, F32>:
-  match rows:
-    case Nil{}:
-      Nil{}
-    case Con{h, t}:
-      zip_scale(column_sums(rows),
-        (1.0 / F32.from_nat(count_rows(rows)) : F32))
-
-# The sum of the squared deviations of every column.
-def deviation_sums_go(rows: List<&2, List<&2, F32>>, +means: List<&2, F32>,
-  +acc: List<&2, F32>) -> List<&2, F32>:
-  match rows:
-    case Nil{}:
-      acc
-    case Con{h, t}:
-      deviation_sums_go(t, means, zip_add(acc, squares(zip_sub(h, means))))
+      deviation_rows_go(t, means,
+        List.append(&2, List<&2, F32>, acc, Con{squares(zip_sub(h, means)), Nil{}}))
 
 # The sum of the squared deviations of every column.
 def deviation_sums(rows: List<&2, List<&2, F32>>, +means: List<&2, F32>) -> List<&2, F32>:
-  match rows:
+  pipe_finish(pipe_columns(deviation_rows_go(rows, means, Nil{}), Nil{}), 1.0)
+
+# One row and a number, cell by cell.
+def zip_scale(a: List<&2, F32>, +k: F32) -> List<&2, F32>:
+  match a:
     case Nil{}:
       Nil{}
-    case Con{h, t}:
-      deviation_sums_go(t, means, squares(zip_sub(h, means)))
+    case Con{ha, ta}:
+      Con{F32.mul(ha, k), zip_scale(ta, k)}
 
 # The square root of every cell of a row.
 def roots(a: List<&2, F32>) -> List<&2, F32>:
@@ -159,8 +192,8 @@ def roots(a: List<&2, F32>) -> List<&2, F32>:
 # The standard deviation of every column: the population one, as
 # scikit-learn's StandardScaler uses.
 def stds_of(+rows: List<&2, List<&2, F32>>, +means: List<&2, F32>) -> List<&2, F32>:
-  roots(zip_scale(deviation_sums(rows, means),
-    (1.0 / F32.from_nat(count_rows(rows)) : F32)))
+  +dev = deviation_sums(rows, means)
+  roots(zip_scale(dev, (1.0 / F32.from_nat(count_rows(rows)) : F32)))
 
 # The scaler of the training rows, and nothing else.
 def fit(+rows: List<&2, List<&2, F32>>) -> Scaler:

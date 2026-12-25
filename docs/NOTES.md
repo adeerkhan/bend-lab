@@ -1,5 +1,86 @@
 # Notes
 
+## 2026-12-25: precision fixes, copy layers and the k-means oracle (#49, #47, #48)
+
+- **#49 pipeline and preprocess.** Both now use Neumaier-compensated column
+  sums (`PipeCol`, `PrepCol`) and divide the sum and correction separately
+  before adding them. `preprocess.standardize` no longer calls
+  `bend-ml-tensor`'s `Mat.layernorm`; it walks the rows directly. On the
+  offset fixture (fourteen `8388612`, then `8388611` and `8388613`) both
+  return mean `8388612`, std `0.35355338` and a transformed cell of `0`.
+  Mixed-sign cancellation and constant-three-row checks pass against float64:
+  `reference/test_pipeline.py` and `reference/test_preprocess.py` passed on
+  Bend 2.0.38 (runs 620, 626), and the three package golden outputs match.
+- **#47 copy budgets.** `reference/test_copy_layers.py` checks six small
+  BendTorch layers on `[-1, 3]` and `[8388611, 8388613]` against float64.
+  `Linear`, `RMSNorm` and `LayerNorm` make zero `blk_copy` calls; `ReLU`,
+  `Softmax` and `Sigmoid` make one each. Injected clones in `Linear` and
+  `ReLU` left values unchanged and raised the counts to 1 and 2, over their
+  budgets (run 610, Linux x86-64, Bend 2.0.38, one CPU thread).
+- **#48 k-means oracle.** `reference/test_cluster_property.py` generates
+  deterministic small Lloyd cases with large offsets, translations and mixed
+  signs, and compares labels, centres and inertia against an independent
+  float64 implementation. The oracle caught that adding the correction to
+  the total before division loses it again; dividing the sum and correction
+  separately in `cluster/main.bend` fixed it (runs 613-622). Exact fixtures
+  still require exact centres/inertia; generated centres allow one F32
+  representable step. `make check-fast` passed 33/33 (run 623). No timing,
+  GPU or throughput claims.
+
+## 2026-12-24: ReLU copy budget (#45)
+
+`make session TASK=relu-copy CMD="scripts/bend-guard.sh reference/.venv/bin/python reference/test_copy_budget.py"`
+passed on Linux x86-64 with Bend 2.0.38 and 2.0.40, BendTorch 2.1.0.0 and
+tensor-array 0.1.20.0 (runs 546 and 545). The executable runs with
+`+RTS --threads 1 --gpu off -RTS`. ReLU on `[-1, 3]` produced `[0, 3]`
+as both output and saved activation. The fixture made one `blk_copy` call.
+An extra input clone left the values unchanged and produced two calls.
+Putting that clone inside the baseline also made the test exit 1 (560).
+
+`make check` discovers `reference/test_copy_budget.py` with the other
+reference tests. Instrumentation changes only the temporary C file. Missing
+or ambiguous hooks fail the check. The count measures calls to this helper
+in the whole fixture. No timing, byte count or GPU behaviour was measured.
+
+## 2026-12-24: k-means precision (#46)
+
+`make session TASK=cluster-precision CMD="scripts/bend-guard.sh reference/.venv/bin/python reference/test_cluster.py"`
+on Linux x86-64 with Bend 2.0.38 and 2.0.40 reproduced a one-round failure
+(runs 530 and 529). Fourteen first coordinates equal 8388612 and the last
+two differ by one in opposite directions. The old centre was 8388610,
+below every input. Squared error rose from 2 to 66. Two large, finite
+distances also exposed the fixed `1e30` initial bound in `nearest`.
+
+Neumaier summation recovered the low bits, including in a mixed-sign column.
+Multiplying by the rounded reciprocal still moved three identical values
+from 8388613 to 8388614 (run 536). Dividing the corrected sum by the count
+fixed that case. The original six-row outputs now round to the same values
+as NumPy (`centre 1` 10.333333, inertia 2.6666667). The new cases use exact
+comparisons. The existing tolerances are unchanged. The search now compares
+against the first distance, preserving the first index on ties.
+
+The same command passed on both compilers (537 and 550). With 2.0.38,
+`make session TASK=cluster-precision CMD="scripts/bend-guard.sh make check-fast"`
+passed 33/33 including the cluster kernel verdict (547). The test imports
+the workspace file directly. `bendenv lock --check` and `bendenv check`
+passed after syncing the local package. No throughput comparison was run.
+
+`make session TASK=cluster-precision CMD="scripts/bend-guard.sh reference/.venv/bin/python reference/test_kmeans.py"`
+on 2.0.38 (561) gave the same wine sizes as NumPy, `[2384, 990, 3123]`,
+and inertia 50645.613 against 50645.64456047263. On 2.0.40 the wine
+experiment fails to build. `bend datasets/main.bend --check-only` in the
+workspace environment (556) reproduces it independently: Base and
+`bend-kit-http@0.36.0.0` both declare `Lost`. The package pin is unchanged.
+The wine experiment also passed on 2.0.38 (564):
+`make session TASK=cluster-precision CMD="scripts/bend-guard.sh reference/.venv/bin/python reference/experiment.py --task wine-kmeans --out .scratch/cluster-precision --no-latest"`.
+
+The first full `make check` was interrupted by a host restart (555).
+`BEND_MEM=4G BEND_BIN=$HOME/.bend-side/2.0.38/bin/bend TMPDIR=$PWD/.scratch/tmp make session TASK=cluster-copy-full CMD="scripts/bend-guard.sh make PATH=$HOME/.bend-side/2.0.38/bin:$HOME/.elan/bin:$PATH check"`
+reached 98
+passing checks, including the cluster golden output, before the memory
+guard killed a Bend process (569). Both changed references passed through
+`check_all.run` separately (570). The full suite remains unverified.
+
 ## 2026-11-29 — measurement protocol for model comparisons
 
 - Added `docs/agents/measurement.md`, linked from `AGENTS.md`: one question, a

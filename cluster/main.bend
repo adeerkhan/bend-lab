@@ -80,8 +80,12 @@ def nearest_go(centres: List<&2, List<&2, F32>>, +row: List<&2, F32>, +n: Nat,
         nearest_go(t, row, Nat.add(n, 1n), best, best_d))
 
 # The index of the nearest centre: the first one when two are equally far.
-def nearest(centres: List<&2, List<&2, F32>>, row: List<&2, F32>) -> Nat:
-  nearest_go(centres, row, 0n, 0n, 1.0e30)
+def nearest(centres: List<&2, List<&2, F32>>, +row: List<&2, F32>) -> Nat:
+  match centres:
+    case Nil{}:
+      0n
+    case Con{h, t}:
+      nearest_go(t, row, 1n, 0n, distance(row, h))
 
 # The cluster of every row: the index of its nearest centre.
 def assign(+centres: List<&2, List<&2, F32>>, rows: List<&2, List<&2, F32>>) ->
@@ -113,13 +117,41 @@ def zip_add(a: List<&2, F32>, b: List<&2, F32>) -> List<&2, F32>:
         case Nil{}:
           Nil{}
 
-# The sum of every column, over the rows.
-def column_sums_go(rows: List<&2, List<&2, F32>>, +acc: List<&2, F32>) -> List<&2, F32>:
-  match rows:
+# Neumaier summation. Recover the rounded-off part by subtracting the
+# larger addend first, including when a row cancels the running sum.
+type Column is Data:
+  Column{total: F32, correction: F32}
+
+def add_cell(c: Column, +x: F32) -> Column:
+  match c:
+    case Column{+s, correction}:
+      +t = F32.add(s, x)
+      lost = Bool.pick(F32, F32.is_ge(F32.abs(s), F32.abs(x)),
+        F32.add(F32.sub(s, t), x), F32.add(F32.sub(x, t), s))
+      Column{t, F32.add(correction, lost)}
+
+def add_row(cs: List<&2, Column>, row: List<&2, F32>) -> List<&2, Column>:
+  match cs row:
+    case Con{c, ct} Con{x, xt}:
+      Con{add_cell(c, x), add_row(ct, xt)}
+    case _ _:
+      Nil{}
+
+# Divide the sum and its correction separately, then add. Combining them at
+# the full sum's magnitude would round the correction away again.
+def finish_columns(cs: List<&2, Column>, +n: F32) -> List<&2, F32>:
+  match cs:
     case Nil{}:
-      acc
-    case Con{h, t}:
-      column_sums_go(t, zip_add(acc, h))
+      Nil{}
+    case Con{Column{s, correction}, t}:
+      Con{F32.add(F32.div(s, n), F32.div(correction, n)), finish_columns(t, n)}
+
+def columns(rows: List<&2, List<&2, F32>>, +acc: List<&2, F32>) -> List<&2, Column>:
+  zero = List.replicate(Column, List.length(&2, F32, acc), Column{0.0, 0.0})
+  List.foldl(&2, List<&2, F32>, List<&2, Column>, add_row, rows, add_row(zero, acc))
+
+def column_sums_go(rows: List<&2, List<&2, F32>>, acc: List<&2, F32>) -> List<&2, F32>:
+  finish_columns(columns(rows, acc), 1.0)
 
 # The sum of every column, over the rows.
 def column_sums(rows: List<&2, List<&2, F32>>) -> List<&2, F32>:
@@ -143,8 +175,7 @@ def means_of(+rows: List<&2, List<&2, F32>>) -> List<&2, F32>:
     case Nil{}:
       Nil{}
     case Con{h, t}:
-      zip_scale(column_sums(rows),
-        (1.0 / F32.from_nat(count_rows(rows)) : F32))
+      finish_columns(columns(t, h), F32.from_nat(count_rows(rows)))
 
 # The rows of one cluster, gathered.
 def members_go(rows: List<&2, List<&2, F32>>, labels: List<&2, Nat>, +k: Nat,

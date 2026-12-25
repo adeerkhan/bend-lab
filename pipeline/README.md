@@ -51,8 +51,14 @@ passes; the tests hold that end.
 
 The means, the deviations and every transformed number — the unseen test rows
 included — against scikit-learn's `StandardScaler` fitted on the same training
-rows (`reference/test_pipeline.py`). `examples/classification/crossval` uses the package, and
-its mean accuracy is compared with scikit-learn's
+rows (`reference/test_pipeline.py`). Large-offset, translated, mixed-sign
+cancellation and constant-column cases are compared with float64 values
+without relative tolerances hiding offset drift.
+
+Column sums use Neumaier compensation; the sum and its correction are divided
+separately by the row count. Squared deviations and the population standard
+deviation use the same compensated column sums. `examples/classification/crossval`
+uses the package, and its mean accuracy is compared with scikit-learn's
 `Pipeline(StandardScaler, LogisticRegression)` on the same folds
 (`reference/test_crossval.py`).
 

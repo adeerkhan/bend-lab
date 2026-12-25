@@ -3,11 +3,15 @@
 #
 #| labels: 0 0 0 1 1 1
 #| sizes: 3 3
-#| inertia: 2.6666665
+#| inertia: 2.6666667
 #| centre 0: 0.33333334 0.33333334
-#| centre 1: 10.333334 10.333334
+#| centre 1: 10.333333 10.333333
+#| offset: 8388612 0 2
+#| translated: 0 0 2
+#| cancellation: 1 8388613
+#| nearest: 1 0 0
 import Base
-import mlbend-cluster@0.1.0.0/main.bend as Cluster
+import ../main.bend as Cluster
 
 # A row of two numbers.
 def row(a: F32, b: F32) -> List<&2, F32>:
@@ -60,6 +64,24 @@ def row_text(+xs: List<&2, F32>) -> String:
 def labels() -> List<&2, Nat>:
   Cluster.assign(centres_of(model()), sample())
 
+# One Lloyd step starts at the exact mean; the last two residuals cancel.
+def fixed_point(+x: F32) -> String:
+  +xs = List.append(&2, List<&2, F32>, List.replicate(List<&2, F32>, 14n, row(x, 0.0)),
+    Con{row(F32.sub(x, 1.0), 0.0), Con{row(F32.add(x, 1.0), 0.0), Nil{}}})
+  +cs = centres_of(Cluster.fit(1n, 1n, xs))
+  loss = Cluster.inertia(cs, xs, Cluster.assign(cs, xs))
+  String.append(row_text(Cluster.centre_at(cs, 0n)), F32.show(loss))
+
+def cancellation() -> List<&2, F32>:
+  Cluster.means_of(Con{row(33554432.0, 8388613.0), Con{row(3.0, 8388613.0),
+    Con{row(F32.neg(33554432.0), 8388613.0), Nil{}}}})
+
+def nearest_cases() -> List<&2, Nat>:
+  +z = row(0.0, 0.0)
+  far = Cluster.nearest(Con{row(4.0e15, 0.0), Con{row(2.0e15, 0.0), Nil{}}}, z)
+  tie = Cluster.nearest(Con{row(1.0, 0.0), Con{row(0.0, 1.0), Nil{}}}, z)
+  Con{far, Con{tie, Con{Cluster.nearest(Nil{}, z), Nil{}}}}
+
 def main() -> IO(Unit):
   do IO<Unit>:
     IO.print(String.append("labels: ", cells(labels())))
@@ -67,3 +89,7 @@ def main() -> IO(Unit):
     IO.print(String.append("inertia: ", F32.show(Cluster.inertia(centres_of(model()), sample(), labels()))))
     IO.print(String.append("centre 0: ", row_text(Cluster.centre_at(centres_of(model()), 0n))))
     IO.print(String.append("centre 1: ", row_text(Cluster.centre_at(centres_of(model()), 1n))))
+    IO.print(String.append("offset: ", fixed_point(8388612.0)))
+    IO.print(String.append("translated: ", fixed_point(0.0)))
+    IO.print(String.append("cancellation: ", row_text(cancellation())))
+    IO.print(String.append("nearest: ", cells(nearest_cases())))

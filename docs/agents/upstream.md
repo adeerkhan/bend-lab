@@ -6,6 +6,19 @@ The **full bendlang/bend list, with the fixing pull request for each issue**, is
 An artifact that this repository fixed itself is not opened upstream. **BendTorch 2.1.0.0 is the lane's target** (`bendtorch@2.1.0.0`,
 tensor-array `0.1.20.0`, tensor-gpu `0.1.5.2`).
 
+## Blood (2026-12-24)
+
+[anomalyco/blood#3792](https://github.com/anomalyco/blood/issues/3792)
+reported a shared k-means stability case: padding with a zero column changed
+the `f32` tiled accumulation path, and scaled inputs triggered a false
+overflow. It was closed by merged
+[PR #4147](https://github.com/anomalyco/blood/pull/4147), which widens f32
+Lloyd rows directly into `f64`, tightens oracle tolerances and adds regression
+tests. Bend Base has no `F64`, so MLBend uses compensated `F32` column sums
+instead. The same precision pattern was also reported in the shared
+`bend-ml-tensor` `Mat.layernorm`; a local draft exists but was not filed
+because `bend-ml-tensor` is marked frozen.
+
 ## Pin resolution (2026-12-03)
 
 The tensor-array pin stays at `0.1.20.0`. BendTorch 2.1.0.0 is the newest

@@ -3,6 +3,85 @@
 One file, overwritten at the end of every session. A fresh agent reads this
 first, then the issue it names, then `AGENTS.md`.
 
+## 2026-12-25 — precision fixes, copy costs and the k-means oracle
+
+- [Blood #3792](https://github.com/anomalyco/blood/issues/3792) was closed by
+  [PR #4147](https://github.com/anomalyco/blood/pull/4147), which removes the
+  `f32` Lloyd tiles, widens every row directly into `f64`, tightens the oracle
+  tolerances and adds regression tests. No throughput benchmark was run.
+  Bend Base has no `F64`, so MLBend's compensated `F32` sum stays relevant.
+  The lesson is to tighten the oracle alongside the accumulator.
+- bend-lab #49: `pipeline` and `preprocess` now use Neumaier column sums and
+  divide the total and correction separately. The offset fixture gives mean
+  8388612, std 0.35355338 and transformed 0; cancellation and constant cases
+  pass against scikit-learn/float64 (runs 620, 626). `preprocess.standardize`
+  no longer calls `bend-ml-tensor`'s `Mat.layernorm`. Constructor names are
+  `PipeCol` and `PrepCol` to avoid global collisions.
+- bend-lab #47: `reference/test_copy_layers.py` covers six BendTorch layers on
+  two small inputs: `Linear`/`RMSNorm`/`LayerNorm` 0 `blk_copy` calls,
+  `ReLU`/`Softmax`/`Sigmoid` 1 each, and injected clones in `Linear` and
+  `ReLU` exceed their budgets with unchanged values (run 610).
+- bend-lab #48: `reference/test_cluster_property.py` compares exact offset,
+  translated, cancellation, constant and two-cluster fixtures plus six seeded
+  integer cases against an independent float64 oracle. It caught the need to
+  divide sum and correction separately in `cluster/main.bend`; exact fixtures
+  stay exact, generated centres allow one F32 step (runs 613-622).
+  `make check-fast` passed 33/33 (623).
+- BendTorch 2.1.0.0's `LayerNorm` and `RMSNorm` do not reproduce the offset
+  defect (run 581, maxdiff below 7e-9). The bend-ml-tensor draft report is in
+  `outputs/blood-bend/bend-ml-issue.md`; not filed because the package is
+  marked frozen.
+
+## 2026-12-24 — clustering stability and copy counts
+
+- [Blood #3792](https://github.com/anomalyco/blood/issues/3792) was closed by
+  [PR #4147](https://github.com/anomalyco/blood/pull/4147) on the same day it
+  was filed, with the zero-column and scaled-overflow regressions.
+- bend-lab #46: compensated column sums and direct division preserve the
+  Lloyd fixed point (runs 552 and 553 on one and sixteen threads). Starting
+  with the first actual distance fixes the large-distance assignment.
+  `reference/test_cluster.py` passed on Bend 2.0.38 and 2.0.40 (537, 550).
+  The wine comparison and experiment passed on 2.0.38 (561, 564). The 2.0.40 dataset build
+  fails on the duplicate `Lost` constructor (556); see `docs/NOTES.md`.
+- bend-lab #45: the normal reference suite discovers `test_copy_budget.py`.
+  Both compilers passed (545, 546). A regressed baseline exited 1 (560).
+  The counter covers one CPU helper. No compiler or BendTorch edits.
+- `make check-fast` passed 33/33 (547). A restart interrupted full run
+  555; the surviving cluster executable matched all nine pinned lines (563).
+  Full run 569 reached 98 passing checks, including the cluster golden
+  output, before the 4G memory guard killed a Bend process. Run 570 passed
+  both affected references through `check_all.run`. Full verdict pending
+  a run with sufficient memory.
+- Next: `pipeline/main.bend` has a separate column sum. The same sixteen
+  inputs produce a transformed value of 0.9847319 at the exact mean
+  instead of zero (565, 567, 568). The ordinary scaler test passed (559).
+  Test this through `Pipeline.fit` and `transform_row` against StandardScaler.
+
+## 2026-12-20 — Upstream review follow-up
+
+- BendTorch #52 and #53: acknowledged the maintainer's idle-run plan and
+  corrected the RMSNorm summary to distinguish the one- and sixteen-thread lanes.
+- BendTorch #54 (`34ac844`): `make check-counter-walks` checks both convolution gathers,
+  both scatters, and MaxPool2d against the reference walks at 1 and 16 threads.
+  The new gate fails if the top padding guard is removed. Full CPU `make check` passed.
+- BendTorch #55 (`5298bb6`) and #57 (`afbe09d`): gradcheck joins the normal and
+  affected gates, with all three gradient mutants caught; the one-thread
+  benchmark rebuilds its generated `PAR() = 0` lane every time. The gradcheck
+  branch passed the full CPU `make check`.
+- BendTorch #58 (`2b5c8e2`): writer-only branch based on `upstream/devel`. `make check-save`
+  loads 100,009 F32 cells in Python and checks their bits and offsets.
+  Dashboard run 510 records the original and revised writer on the same fixture.
+  Full CPU `make check` passed on the writer branch.
+- The MLBend baseline `make check-fast` passed in dashboard run 511.
+- BendTorch #56: the maintainer chose buffers in `P`, mode on the constructor,
+  and an unchanged `Layer`. The forward-only probe still passes. The next
+  layer work is backward, optimizer isolation and the train-to-eval checkpoint
+  round trip. `Layer.count` includes buffers because it sizes serialized
+  state. Dropout follows BatchNorm2d.
+- bend-ml #44 has the reduced capacity-wrap reproducer requested in #40.
+  The general round-trip proof remains draft; use a `cap_depth(r*c) < 32`
+  hypothesis when it is resumed.
+
 ## 2026-12-05 — all bend-lab PRs merged; the ANNA/RAD probes are negative
 
 ### Goal

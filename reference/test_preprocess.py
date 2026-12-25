@@ -65,6 +65,23 @@ def main():
     ok &= same("l2", got["l2"], Normalizer(norm="l2").fit_transform(X).flatten())
     one_hot = np.eye(3)[[0, 2, 1]].flatten()
     ok &= same("one_hot", got["one_hot"], one_hot)
+    for name, x in (("offset", 8388612), ("translated", 0)):
+        rows = np.array([x] * 14 + [x - 1, x + 1], dtype=np.float64)[:, None]
+        want = StandardScaler().fit_transform(rows)[0, 0]
+        exact = abs(got[name][0] - want) <= 1e-7
+        print(f"{'ok  ' if exact else 'ERROR'} {name}: {got[name]} against {want}")
+        ok &= exact
+    constant = np.array([8388613.0] * 3)[:, None]
+    want = StandardScaler().fit_transform(constant)[0, 0]
+    exact = abs(got["constant"][0] - want) <= 1e-7
+    print(f"{'ok  ' if exact else 'ERROR'} constant: {got['constant']} against {want}")
+    ok &= exact
+    canc = np.array([[33554432.0, 8388613.0], [3.0, 8388613.0],
+                     [-33554432.0, 8388613.0]], dtype=np.float64)
+    want = StandardScaler().fit_transform(canc)[0, 0]
+    exact = abs(got["cancellation"][0] - want) <= 1e-7
+    print(f"{'ok  ' if exact else 'ERROR'} cancellation: {got['cancellation']} against {want}")
+    ok &= exact
     return 0 if ok else 1
 
 

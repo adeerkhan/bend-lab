@@ -44,7 +44,7 @@ def bend_result():
     inertia = float(re.search(r"inertia: ([0-9.eE+-]+)", text).group(1))
     centres = [[float(x) for x in re.search(rf"centre {i}: ([0-9.eE+-]+) ([0-9.eE+-]+)", text).groups()]
                for i in range(K)]
-    return labels, sizes, inertia, np.array(centres, dtype=np.float32)
+    return labels, sizes, inertia, np.array(centres, dtype=np.float32), text
 
 
 def numpy_result():
@@ -63,10 +63,30 @@ def numpy_result():
     return labels.tolist(), sizes, inertia, centres
 
 
-def main():
-    b_labels, b_sizes, b_inertia, b_centres = bend_result()
-    n_labels, n_sizes, n_inertia, n_centres = numpy_result()
+def check_precision(text):
+    """All these expected values are exactly representable. Relative tolerances hide the drift."""
+    expected = {}
+    for name, x in (("offset", 8388612), ("translated", 0)):
+        rows = np.array([x] * 14 + [x - 1, x + 1], dtype=np.float64)
+        expected[name] = [rows.mean(), 0, np.square(rows - rows.mean()).sum()]
+    expected["cancellation"] = [np.mean([2**25, 3, -(2**25)]), 8388613]
+    expected["nearest"] = [np.square([4e15, 2e15]).argmin(), 0, 0]
+    lines = dict(line.split(": ", 1) for line in text.splitlines() if ": " in line)
     ok = True
+    for name, want in expected.items():
+        got = [float(v) for v in lines[name].split()]
+        if got != want:
+            print(f"ERROR {name}: {got} vs {want}")
+            ok = False
+        else:
+            print(f"ok   {name}: {got}")
+    return ok
+
+
+def main():
+    b_labels, b_sizes, b_inertia, b_centres, text = bend_result()
+    n_labels, n_sizes, n_inertia, n_centres = numpy_result()
+    ok = check_precision(text)
 
     if b_labels != n_labels:
         print(f"ERROR the labels differ: {b_labels} vs {n_labels}")

@@ -39,7 +39,8 @@ bend-ml's own `Mat.of` is `Nothing` when the rows do not fit.
   numbers are checked against scikit-learn instead
   (`reference/test_preprocess.py`): `StandardScaler`, `MinMaxScaler`,
   `Normalizer` and `np.eye`, on the same matrix, to the precision of an
-  F32.
+  F32. The standardiser also checks large-offset and translated fixtures
+  against exact float64 values, and a constant column.
 - **"The standardised column has mean 0 and variance 1."** This is the
   law the plan would like, and it is not proved here: it is a claim
   about F32 arithmetic. It is the debt of issue #5, and it comes back
@@ -47,12 +48,16 @@ bend-ml's own `Mat.of` is `Nothing` when the rows do not fit.
 
 ## The arithmetic
 
-The standardiser is bend-ml's own arithmetic: a column-wise
-normalisation is a transpose, then `Mat.layernorm` (which centres a row
-and scales it by its own standard deviation), then a transpose back.
-The min-max scaler and the normalisers use `Vec.dot`, `Vec.scale` and
-`Mat.to_rows`.
+The standardiser walks the rows directly rather than through
+`Mat.layernorm`. Every column sum uses Neumaier compensation; the sum and
+correction are divided separately by the row count before being added.
+Squared deviations use the same compensated column sums, and the inverse
+standard deviation is computed once per column. This preserves exact means
+on large common offsets where the old plain F32 sum drifted. The min-max
+scaler and the normalisers use `Vec.dot`, `Vec.scale` and `Mat.to_rows`.
 
 The standard deviation is the *population* one (divided by the count),
 the same as scikit-learn's. A column whose values are all the same has
 no spread; the scaler leaves it alone rather than dividing by zero.
+As with the other packages, sums and squared distances remain F32 and
+can overflow; compensation reduces rounding error, not the exponent range.

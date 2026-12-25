@@ -300,7 +300,109 @@ def one_hot_count_length(ys):
       %one_hot_count_length(t) : {1n+one_hot_count_of(t) == 1n+_ : Nat}
       {==}
 
+# Neumaier summation for a column: recover the low bits lost in each add.
+type PrepCol is Data:
+  PrepCol{total: F32, correction: F32}
+
+def prep_add(c: PrepCol, +x: F32) -> PrepCol:
+  match c:
+    case PrepCol{+s, correction}:
+      +t = F32.add(s, x)
+      lost = Bool.pick(F32, F32.is_ge(F32.abs(s), F32.abs(x)),
+        F32.add(F32.sub(s, t), x), F32.add(F32.sub(x, t), s))
+      PrepCol{t, F32.add(correction, lost)}
+
+def prep_add_row(cs: List<&2, PrepCol>, row: List<&2, F32>) -> List<&2, PrepCol>:
+  match cs row:
+    case Nil{} Nil{}:
+      Nil{}
+    case Nil{} Con{x, xt}:
+      Con{prep_add(PrepCol{0.0, 0.0}, x), prep_add_row(Nil{}, xt)}
+    case Con{c, ct} Con{x, xt}:
+      Con{prep_add(c, x), prep_add_row(ct, xt)}
+    case _ _:
+      Nil{}
+
+def prep_zero(width: Nat) -> List<&2, PrepCol>:
+  List.replicate(PrepCol, width, PrepCol{0.0, 0.0})
+
+def prep_columns_go(rows: List<&2, List<&2, F32>>, +acc: List<&2, PrepCol>) -> List<&2, PrepCol>:
+  match rows:
+    case Nil{}:
+      acc
+    case Con{h, t}:
+      prep_columns_go(t, prep_add_row(acc, h))
+
+def prep_columns(rows: List<&2, List<&2, F32>>, +acc: List<&2, F32>) -> List<&2, PrepCol>:
+  match rows:
+    case Nil{}:
+      prep_add_row(prep_zero(List.length(&2, F32, acc)), acc)
+    case Con{+h, t}:
+      +seed = prep_add_row(prep_zero(List.length(&2, F32, h)), acc)
+      prep_columns_go(t, prep_add_row(seed, h))
+
+def prep_mean(s: F32, correction: F32, +n: F32) -> F32:
+  F32.add(F32.div(s, n), F32.div(correction, n))
+
+def prep_finish(cs: List<&2, PrepCol>, +n: F32) -> List<&2, F32>:
+  match cs:
+    case Nil{}:
+      Nil{}
+    case Con{PrepCol{s, correction}, t}:
+      Con{prep_mean(s, correction, n), prep_finish(t, n)}
+
+def prep_inv(cs: List<&2, PrepCol>, +n: F32) -> List<&2, F32>:
+  match cs:
+    case Nil{}:
+      Nil{}
+    case Con{PrepCol{s, correction}, t}:
+      Con{(1.0 / F32.sqrt((F32.add(prep_mean(s, correction, n), 0.00000001) : F32)) : F32),
+        prep_inv(t, n)}
+
+def zip_sub(a: List<&2, F32>, b: List<&2, F32>) -> List<&2, F32>:
+  match a b:
+    case Con{ha, ta} Con{hb, tb}:
+      Con{F32.sub(ha, hb), zip_sub(ta, tb)}
+    case _ _:
+      Nil{}
+
+def squares(a: List<&2, F32>) -> List<&2, F32>:
+  match a:
+    case Nil{}:
+      Nil{}
+    case Con{+ha, ta}:
+      Con{F32.mul(ha, ha), squares(ta)}
+
+def prep_square_rows(rows: List<&2, List<&2, F32>>, +means: List<&2, F32>,
+  +acc: List<&2, List<&2, F32>>) -> List<&2, List<&2, F32>>:
+  match rows:
+    case Nil{}:
+      acc
+    case Con{h, t}:
+      prep_square_rows(t, means,
+        List.append(&2, List<&2, F32>, acc, Con{squares(zip_sub(h, means)), Nil{}}))
+
+def prep_scale_row(a: List<&2, F32>, +means: List<&2, F32>, +inv: List<&2, F32>) -> List<&2, F32>:
+  match a means inv:
+    case Con{ha, ta} Con{hm, tm} Con{hi, ti}:
+      Con{F32.mul(F32.sub(ha, hm), hi), prep_scale_row(ta, tm, ti)}
+    case _ _ _:
+      Nil{}
+
+def prep_scale_rows(rows: List<&2, List<&2, F32>>, +means: List<&2, F32>,
+  +inv: List<&2, F32>, +acc: List<&2, List<&2, F32>>) -> List<&2, List<&2, F32>>:
+  match rows:
+    case Nil{}:
+      acc
+    case Con{h, t}:
+      prep_scale_rows(t, means, inv,
+        List.append(&2, List<&2, F32>, acc, Con{prep_scale_row(h, means, inv), Nil{}}))
+
+# Standardise with compensated column sums and one direct division by the count.
 def standardize(+r: Nat, +c: Nat, a: T.Mat<r, c>) -> T.Mat<r, c>:
-  T.Mat.transpose(c, r,
-    T.Mat.layernorm(c, r, 0.00000001, T.Vec.fill(r, 1.0), T.Vec.fill(r, 0.0),
-      T.Mat.transpose(r, c, a)))
+  +rows = T.Mat.to_rows(r, c, a)
+  +n = F32.from_nat(r)
+  +means = prep_finish(prep_columns(rows, Nil{}), n)
+  +dev = prep_columns(prep_square_rows(rows, means, Nil{}), Nil{})
+  +inv = prep_inv(dev, n)
+  mat_of(r, c, prep_scale_rows(rows, means, inv, Nil{}))
