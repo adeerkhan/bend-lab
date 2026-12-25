@@ -43,16 +43,42 @@ def bend_result():
     train = [[float(v) for v in line.split()]
              for line in re.search(r"train:\n(.*?)\ntest:", text, re.S).group(1).split("\n") if line.strip()]
     test = [[float(v) for v in line.split()]
-            for line in re.search(r"test:\n(.*)", text, re.S).group(1).split("\n") if line.strip()]
-    return means, stds, np.array(train), np.array(test)
+            for line in re.search(r"test:\n(.*?)\noffset:", text, re.S).group(1).split("\n") if line.strip()]
+    return means, stds, np.array(train), np.array(test), text
+
+
+def check_precision(text):
+    """Exact checks for values scikit-learn computes without rounding drift."""
+    expected = {}
+    for name, x in (("offset", 8388612), ("translated", 0)):
+        first = [x] * 14 + [x - 1, x + 1]
+        rows = np.array([[v, 0.0] for v in first], dtype=np.float64)
+        expected[name] = np.array([
+            rows[:, 0].mean(), rows[:, 1].mean(),
+            rows[:, 0].std(), rows[:, 1].std(), 0.0, 0.0,
+        ])
+    expected["cancellation"] = np.array([np.mean([2**25, 3, -(2**25)]), 0.0])
+    constant = np.array([[8388613.0, 0.0]] * 3)
+    expected["constant"] = np.array([8388613.0, 0.0, 0.0, 0.0])
+    lines = dict(line.split(": ", 1) for line in text.splitlines() if ": " in line)
+    ok = True
+    for name, want in expected.items():
+        got = np.array([float(v) for v in lines[name].split()])
+        want = np.atleast_1d(want)
+        if got.shape != want.shape or np.max(np.abs(got - want)) > 1e-7:
+            print(f"ERROR {name}: {got.tolist()} against {want.tolist()}")
+            ok = False
+        else:
+            print(f"ok   {name}: {got.tolist()}")
+    return ok
 
 
 def main():
-    b_means, b_stds, b_train, b_test = bend_result()
+    b_means, b_stds, b_train, b_test, text = bend_result()
     scaler = StandardScaler().fit(TRAIN)
     n_train = scaler.transform(TRAIN)
     n_test = scaler.transform(TEST)
-    ok = True
+    ok = check_precision(text)
 
     if not np.allclose(b_means, scaler.mean_, rtol=1e-5, atol=1e-5):
         print(f"ERROR the means differ: {b_means} vs {scaler.mean_.tolist()}")

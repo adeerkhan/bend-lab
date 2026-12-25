@@ -7,6 +7,10 @@
 #| l2: 0.4472136 0.8944272 0.6 0.8 0.5812382 0.81373346
 #| one_hot: 1 0 0 0 0 1 0 1 0
 #| one_hot rows: 3
+#| offset: 0
+#| translated: 0
+#| constant: 0
+#| cancellation: 1.2247448 0
 import Base
 import bend-ml-tensor@0.1.0.0/main.bend as T
 import mlbend-preprocess@0.1.0.0/main.bend as P
@@ -64,6 +68,33 @@ def sample() -> T.Mat<3n, 2n>:
 def show(r: Nat, c: Nat, m: T.Mat<r, c>) -> String:
   cells(T.Mat.to_rows(r, c, m))
 
+def cell(x: F32) -> List<&2, F32>:
+  Con{x, Nil{}}
+
+def offset_rows(+x: F32) -> List<&2, List<&2, F32>>:
+  List.append(&2, List<&2, F32>, List.replicate(List<&2, F32>, 14n, cell(x)),
+    Con{cell(F32.sub(x, 1.0)), Con{cell(F32.add(x, 1.0)), Nil{}}})
+
+def offset_mat(+x: F32) -> T.Mat<16n, 1n>:
+  T.Mat{offset_rows(x)}
+
+def constant_mat() -> T.Mat<3n, 1n>:
+  T.Mat{List.replicate(List<&2, F32>, 3n, cell(8388613.0))}
+
+def cancellation_mat() -> T.Mat<3n, 2n>:
+  T.Mat{Con{row(33554432.0, 8388613.0), Con{row(3.0, 8388613.0),
+    Con{row(F32.neg(33554432.0), 8388613.0), Nil{}}}}}
+
+def first_cell_go(rows: List<&2, List<&2, F32>>) -> String:
+  match rows:
+    case Nil{}:
+      ""
+    case Con{h, t}:
+      row_text(h)
+
+def first_cell(r: Nat, c: Nat, m: T.Mat<r, c>) -> String:
+  first_cell_go(T.Mat.to_rows(r, c, m))
+
 def main() -> IO(Unit):
   do IO<Unit>:
     IO.print(String.append("standardize: ", show(3n, 2n, P.standardize(3n, 2n, sample()))))
@@ -72,3 +103,7 @@ def main() -> IO(Unit):
     IO.print(String.append("l2: ", show(3n, 2n, P.l2_normalize(3n, 2n, sample()))))
     IO.print(String.append("one_hot: ", show(3n, 3n, one_hot_of())))
     IO.print(String.append("one_hot rows: ", U32.show(U32.from_nat(count_rows()))))
+    IO.print(String.append("offset: ", first_cell(16n, 1n, P.standardize(16n, 1n, offset_mat(8388612.0)))))
+    IO.print(String.append("translated: ", first_cell(16n, 1n, P.standardize(16n, 1n, offset_mat(0.0)))))
+    IO.print(String.append("constant: ", first_cell(3n, 1n, P.standardize(3n, 1n, constant_mat()))))
+    IO.print(String.append("cancellation: ", first_cell(3n, 2n, P.standardize(3n, 2n, cancellation_mat()))))
