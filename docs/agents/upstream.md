@@ -9,9 +9,15 @@ tensor-array `0.1.20.0`, tensor-gpu `0.1.5.2`).
 ## Blood (2026-12-24)
 
 [anomalyco/blood#3792](https://github.com/anomalyco/blood/issues/3792)
-reports a shared k-means stability case. Padding with a zero column changes
-the accumulation path in Blood. The issue includes a standalone test, a
-power-of-two rescaling that triggers overflow and a diagnostic control.
+reported a shared k-means stability case: padding with a zero column changed
+the `f32` tiled accumulation path, and scaled inputs triggered a false
+overflow. It was closed by merged
+[PR #4147](https://github.com/anomalyco/blood/pull/4147), which widens f32
+Lloyd rows directly into `f64`, tightens oracle tolerances and adds regression
+tests. Bend Base has no `F64`, so MLBend uses compensated `F32` column sums
+instead. The same precision pattern was also reported in the shared
+`bend-ml-tensor` `Mat.layernorm`; a local draft exists but was not filed
+because `bend-ml-tensor` is marked frozen.
 
 ## Pin resolution (2026-12-03)
 

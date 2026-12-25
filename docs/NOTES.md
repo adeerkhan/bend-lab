@@ -1,5 +1,32 @@
 # Notes
 
+## 2026-12-25: precision fixes, copy layers and the k-means oracle (#49, #47, #48)
+
+- **#49 pipeline and preprocess.** Both now use Neumaier-compensated column
+  sums (`PipeCol`, `PrepCol`) and divide the sum and correction separately
+  before adding them. `preprocess.standardize` no longer calls
+  `bend-ml-tensor`'s `Mat.layernorm`; it walks the rows directly. On the
+  offset fixture (fourteen `8388612`, then `8388611` and `8388613`) both
+  return mean `8388612`, std `0.35355338` and a transformed cell of `0`.
+  Mixed-sign cancellation and constant-three-row checks pass against float64:
+  `reference/test_pipeline.py` and `reference/test_preprocess.py` passed on
+  Bend 2.0.38 (runs 620, 626), and the three package golden outputs match.
+- **#47 copy budgets.** `reference/test_copy_layers.py` checks six small
+  BendTorch layers on `[-1, 3]` and `[8388611, 8388613]` against float64.
+  `Linear`, `RMSNorm` and `LayerNorm` make zero `blk_copy` calls; `ReLU`,
+  `Softmax` and `Sigmoid` make one each. Injected clones in `Linear` and
+  `ReLU` left values unchanged and raised the counts to 1 and 2, over their
+  budgets (run 610, Linux x86-64, Bend 2.0.38, one CPU thread).
+- **#48 k-means oracle.** `reference/test_cluster_property.py` generates
+  deterministic small Lloyd cases with large offsets, translations and mixed
+  signs, and compares labels, centres and inertia against an independent
+  float64 implementation. The oracle caught that adding the correction to
+  the total before division loses it again; dividing the sum and correction
+  separately in `cluster/main.bend` fixed it (runs 613-622). Exact fixtures
+  still require exact centres/inertia; generated centres allow one F32
+  representable step. `make check-fast` passed 33/33 (run 623). No timing,
+  GPU or throughput claims.
+
 ## 2026-12-24: ReLU copy budget (#45)
 
 `make session TASK=relu-copy CMD="scripts/bend-guard.sh reference/.venv/bin/python reference/test_copy_budget.py"`

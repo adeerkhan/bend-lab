@@ -1023,7 +1023,7 @@ path = "main.bend"
 [[package]]
 name = "mlbend-cluster"
 version = "0.1.0.0"
-hash = "0x09ca696aaf372f535fec07477f8e8998"
+hash = "0x520447d0ad439e8f2f12e9d57aff25ba"
 source = "local"
 dependencies = []
 constructors = []
@@ -1033,7 +1033,7 @@ sha = "6ef84dd63aeee1961133c6d77bf2ce28a2a766a0d67e31eb7cf299bd020122a8"
 path = "LICENSE"
 
 [[package.files]]
-sha = "99c2da8ab587f3e04c8e192aba914b567d803eeb84842b8cfcefe849deb2a6ff"
+sha = "1cb2bc76f346938e98ae9177226a1fc6334c183df7c6a299a1a6464db208a6ea"
 path = "main.bend"
 
 [[package]]
@@ -1103,7 +1103,7 @@ path = "main.bend"
 [[package]]
 name = "mlbend-pipeline"
 version = "0.1.0.0"
-hash = "0xea73a86e2118529cadd597fb3727979b"
+hash = "0x228f78be6ee6a89b00103d1250e85e18"
 source = "local"
 dependencies = []
 constructors = []
@@ -1113,13 +1113,13 @@ sha = "6ef84dd63aeee1961133c6d77bf2ce28a2a766a0d67e31eb7cf299bd020122a8"
 path = "LICENSE"
 
 [[package.files]]
-sha = "e498333c003bb608a98b15fb4e6516915aeac7e9e5525b12eb60e600953382fb"
+sha = "8d39cfc7fff3073865a287f8f9a168084ac2efb38e315ce8a0ef44d8825b7342"
 path = "main.bend"
 
 [[package]]
 name = "mlbend-preprocess"
 version = "0.1.0.0"
-hash = "0xa8182854f375cd61135ccd32993993cc"
+hash = "0xf13cb80f9aaaaee9f5a7293813852755"
 source = "local"
 dependencies = []
 constructors = []
@@ -1129,7 +1129,7 @@ sha = "6ef84dd63aeee1961133c6d77bf2ce28a2a766a0d67e31eb7cf299bd020122a8"
 path = "LICENSE"
 
 [[package.files]]
-sha = "c726c7a0524d23119fe11f22345f234ad74873d3c00c8eb3126dfa39da24c792"
+sha = "e672c5daec5fd7b0f86ead5b20cf74dbc40d27f4b4007ccb96db75c3fc8695cc"
 path = "main.bend"
 
 [[package]]
