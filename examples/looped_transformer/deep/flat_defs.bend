@@ -41,7 +41,7 @@ def flat_fwd_go(+k: Nat, +off: U32, arr: Array<F32>, x: A(D()),
   acc: List<&1, BlockS()>) -> T.Fwd<FP(), A(D()), FS()>:
   match k:
     case 0n:
-      T.Fwd{TA.Mat{arr}, x, List.reverse(&1, BlockS(), acc)}
+      T.Fwd{TA.Mat{arr}, x, acc}
     case 1n+q:
       flat_pair_bind(T.Fwd<FP(), A(D()), FS()>, flat_load_at(arr, off),
         bp => arr2 => flat_fwd_bind(T.Fwd<FP(), A(D()), FS()>,
@@ -59,21 +59,24 @@ def match_stored(-Z: Type, r: T.PA<BlockP>, k: Array<F32> -> Z) -> Z:
     case T.PA{p, xs, next}:
       k(xs)
 
-def flat_bwd_go(+k: Nat, +off: U32, ss: FS(), dy: A(D()),
+# last block first: `k` blocks are left, so the one to do is block k - 1, and its
+# state is the head of the list (flat_fwd_go leaves the newest there)
+def flat_bwd_go(+k: Nat, ss: FS(), dy: A(D()),
   arr: Array<F32>, g: Array<F32>) -> T.Bwd<FP(), A(D())>:
   match k ss:
     case 0n _:
       T.Bwd{TA.Mat{arr}, dy, TA.Mat{g}}
     case 1n+q Nil{}:
       T.Bwd{TA.Mat{arr}, dy, TA.Mat{g}}
-    case 1n+q Con{s, st}:
+    case 1n++q Con{s, st}:
+      +off = (U32.from_nat(q) * BCELLS() : U32)
       flat_pair_bind(T.Bwd<FP(), A(D())>, flat_load_at(arr, off),
         bp => arr2 => flat_pair_bind(T.Bwd<FP(), A(D())>, flat_load_at(g, off),
           bgp => gkeep => flat_bwd_bind(T.Bwd<FP(), A(D())>,
             T.Layer.bwd(BlockP, A(D()), A(D()), BlockS(), Block(), bp, s, dy, bgp),
             dx => bg => match_stored(T.Bwd<FP(), A(D())>,
               T.Layer.store(BlockP, A(D()), A(D()), BlockS(), Block(), bg, gkeep, off),
-              g2 => flat_bwd_go(q, (off + BCELLS() : U32), st, dx, arr2, g2)))))
+              g2 => flat_bwd_go(q, st, dx, arr2, g2)))))
 
 def flat_step_bind(r: T.Step<FP()>,
   k: FP() -> FP() -> T.OptState<FP()> -> T.Step<FP()>) -> T.Step<FP()>:
@@ -89,7 +92,7 @@ def flat_step(+op: T.Opt, p: FP(), g: FP(), st: T.OptState<FP()>) -> T.Step<FP()
 def Flat() -> T.Layer<FP(), A(D()), A(D()), FS()>:
   T.Layer{
     p => x => flat_fwd_go(8n, (0 : U32), f_array(p), x, Nil{}),
-    p => ss => dy => g => flat_bwd_go(8n, (0 : U32), ss, dy, f_array(p), f_array(g)),
+    p => ss => dy => g => flat_bwd_go(8n, ss, dy, f_array(p), f_array(g)),
     op => p => g => st => flat_step(op, p, g, st),
     u => TA.Mat.zeros(1n, 92736n),
     p => T.Mat.dump(1n, 92736n, p),
