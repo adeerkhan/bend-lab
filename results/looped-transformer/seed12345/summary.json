@@ -1,0 +1,112 @@
+[
+  {
+    "variant": "plain",
+    "seed": 12345,
+    "eval_passes": 1,
+    "kind": "train",
+    "final_loss": 2.0886405,
+    "seen": 0.1650390625,
+    "unseen": 0.185546875,
+    "hop1": 0.203125,
+    "seconds": 211.57608636900022
+  },
+  {
+    "variant": "plain",
+    "seed": 12345,
+    "eval_passes": 1,
+    "kind": "eval",
+    "final_loss": null,
+    "seen": 0.1650390625,
+    "unseen": 0.185546875,
+    "hop1": 0.203125,
+    "seconds": 5.676985258000059
+  },
+  {
+    "variant": "looped",
+    "seed": 12345,
+    "eval_passes": 4,
+    "kind": "train",
+    "final_loss": 2.1453705,
+    "seen": 0.1611328125,
+    "unseen": 0.1953125,
+    "hop1": 0.203125,
+    "seconds": 462.880407828
+  },
+  {
+    "variant": "looped",
+    "seed": 12345,
+    "eval_passes": 1,
+    "kind": "eval",
+    "final_loss": null,
+    "seen": 0.1640625,
+    "unseen": 0.15234375,
+    "hop1": 0.171875,
+    "seconds": 5.750208925000152
+  },
+  {
+    "variant": "looped",
+    "seed": 12345,
+    "eval_passes": 2,
+    "kind": "eval",
+    "final_loss": null,
+    "seen": 0.1748046875,
+    "unseen": 0.18359375,
+    "hop1": 0.1875,
+    "seconds": 8.77673479600071
+  },
+  {
+    "variant": "looped",
+    "seed": 12345,
+    "eval_passes": 4,
+    "kind": "eval",
+    "final_loss": null,
+    "seen": 0.1611328125,
+    "unseen": 0.1953125,
+    "hop1": 0.203125,
+    "seconds": 15.402742311000111
+  },
+  {
+    "variant": "looped",
+    "seed": 12345,
+    "eval_passes": 6,
+    "kind": "eval",
+    "final_loss": null,
+    "seen": 0.15234375,
+    "unseen": 0.185546875,
+    "hop1": 0.203125,
+    "seconds": 21.852243412000462
+  },
+  {
+    "variant": "looped",
+    "seed": 12345,
+    "eval_passes": 8,
+    "kind": "eval",
+    "final_loss": null,
+    "seen": 0.1533203125,
+    "unseen": 0.197265625,
+    "hop1": 0.203125,
+    "seconds": 26.448095083000226
+  },
+  {
+    "variant": "looped",
+    "seed": 12345,
+    "eval_passes": 12,
+    "kind": "eval",
+    "final_loss": null,
+    "seen": 0.1572265625,
+    "unseen": 0.197265625,
+    "hop1": 0.203125,
+    "seconds": 34.33437840199986
+  },
+  {
+    "variant": "looped",
+    "seed": 12345,
+    "eval_passes": 16,
+    "kind": "eval",
+    "final_loss": null,
+    "seen": 0.15625,
+    "unseen": 0.197265625,
+    "hop1": 0.203125,
+    "seconds": 39.35772365900084
+  }
+]
