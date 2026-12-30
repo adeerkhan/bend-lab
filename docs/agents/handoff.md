@@ -5,7 +5,7 @@ first, then the issue it names, then `AGENTS.md`.
 
 ## 2026-12-30 — looped and deep transformer gradients corrected
 
-- Branch `fix/looped-pass-order`, not pushed. Both backward passes ran in the
+- Branch `fix/looped-pass-order`, pull request to `main`. Both backward passes ran in the
   wrong order (looped with more than one pass; deep always). The entry of this
   date in `docs/NOTES.md` has the evidence; `reference/test_looped_grads.py` is
   the gate and `make check` discovers it.
