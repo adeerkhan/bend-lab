@@ -85,18 +85,29 @@ and is evaluated on 128 puzzles a hop.
 
 | arm | applications | stack parameters | final loss | seen 1-8 | unseen 9-12 |
 |---|---:|---:|---:|---:|---:|
-| plain, 4 blocks | 4 | 4 × 11,584 | 2.3554 ± 0.1098 | **16.31% ± 2.02** | **17.12% ± 1.08** |
-| looped, 2 × 4 passes | 8 | 2 × 11,584 | 2.3252 ± 0.0412 | 11.20% ± 2.40 | 12.96% ± 3.16 |
-| deep, 8 blocks | 8 | 8 × 11,584 | 2.2966 ± 0.0312 | 12.66% ± 1.33 | 13.80% ± 1.57 |
+| plain, 4 blocks | 4 | 4 × 10,304 | 2.3554 ± 0.1098 | 16.31% ± 2.02 | 17.12% ± 1.08 |
+| looped, 2 × 4 passes | 8 | 2 × 10,304 | 2.3425 ± 0.0784 | 16.37% ± 1.91 | 18.29% ± 0.11 |
+| deep, 8 blocks | 8 | 8 × 10,304 | 2.2866 ± 0.0727 | 17.12% ± 0.56 | 16.08% ± 1.19 |
 
 Four looped passes apply two blocks eight times; the deep arm applies eight
 separate blocks once each, so looping and depth are compared at equal
-application. On this budget looping does not beat equal application (eight
-blocks edge four passes on two of three seeds), and plain four beats both on
-all three: more compute alone does not recover plain accuracy. The control is
-equal-application, not equal-parameter, and three seeds is thin. The looped pass
-sweep is flat from 1 to 16 passes. `results/looped-transformer/REPORT.md` has
-the per-seed numbers, the pass sweep and the fidelity banners; `make
+application. On this budget the three arms cannot be told apart: looped is 0.1
+points from plain on seen hops and 1.2 points above it on unseen hops, where
+the sampling error of one seed is 1.7 points. Looping shows no clear gain, and
+extra depth shows none either. Every arm is below the 25% chance line, so this
+lane does not say what looping does in a model that has learned the task. The
+control is equal-application, not equal-parameter, and three seeds is thin.
+Weights trained at four passes score about 2.7 points lower on seen hops when
+run at one pass; 4 through 16 passes are level.
+
+**Correction, 2026-12-30.** The looped and deep numbers published here before
+this date came from wrong gradients: the looped backward paired each pass with
+another pass's activations, and the deep backward ran its blocks from first to
+last. The earlier claims that plain beats both by three to five points were an
+effect of those bugs. Both arms now match PyTorch's gradients
+(`reference/test_looped_grads.py`) and were retrained; the plain numbers did
+not change. `results/looped-transformer/REPORT.md` has the old and new numbers,
+the per-seed results, the pass sweep and the fidelity banners; `make
 looped-ablation` and `make looped-deep` reproduce the two tables.
 
 Fidelity: the learned `keep`/`let_in` gate and a per-head Q/K norm are absent,
@@ -241,7 +252,7 @@ trace is standard library only: no library support is needed to time our runs.
 | `diffusion/flow_matching` | two moons, 128 × 2 | last-100 loss, sample mean/std, box | 0.886, 112/128 in the box |
 | `transformers/periodic` | periodic 0…7, 32 × 8 | loss and next-token accuracy | 2.359 → 0.002, accuracy 1.00 |
 | `transformers/attention` | synthetic 4 × 8 | every output against NumPy | checksum 1.76295, delta 3.3e-9 |
-| `looped_transformer` | chain puzzle, 12 hops | plain, looped and deep arms, 3 seeds, 128 puzzles a hop | plain 16.31/17.12%, looped 11.20/12.96%, deep 12.66/13.80% |
+| `looped_transformer` | chain puzzle, 12 hops | plain, looped and deep arms, 3 seeds, 128 puzzles a hop | plain 16.31/17.12%, looped 16.37/18.29%, deep 17.12/16.08% |
 | `language/mamba_vit` | MNIST, 160 × 28×28, seed 0 | five training steps against the float64 twin | loss and clipped gradient norm per step at 1e-3, final weights (108 sums of squares) at 1e-3 |
 | `language/mamba3-tiny-lm` | byte corpus, 20 train examples × 128 positions, seed 101/102/20261115, 20 steps | AdamW vs the float32 twin | loss per step at 1e-3, weights at 1e-3, test bits/byte 6.2476 == 6.2476, accuracy 0.3147 == 0.3147 |
 | `classification/crossval` | iris, 150 × 4 | five stratified folds, no leakage | 0.9307 ± 0.006 (sklearn 0.9307) |

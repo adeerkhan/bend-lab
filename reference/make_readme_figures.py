@@ -294,9 +294,16 @@ def plumbing():
 # ---- the looped transformer: plain, looped, deep -----------------------------
 
 def looped():
-    arms = (("plain, 4 blocks", 0.1631, 0.0202, 0.1712, 0.0108, VIO),
-            ("looped, 4 passes", 0.1120, 0.0240, 0.1296, 0.0316, ORANGE),
-            ("deep, 8 blocks", 0.1266, 0.0133, 0.1380, 0.0157, GREEN))
+    def arm(run, variant):
+        path = os.path.join(ROOT, "results", "looped-transformer", run, "aggregate.json")
+        with open(path) as f:
+            train = json.load(f)[variant]["train"]
+        return [train[k][stat] for k in ("seen", "unseen") for stat in ("mean", "std")]
+
+    # the harness names the deep arm "plain": its body ignores the pass count
+    arms = (("plain, 4 blocks", *arm("ablation", "plain"), VIO),
+            ("looped, 4 passes", *arm("ablation", "looped"), ORANGE),
+            ("deep, 8 blocks", *arm("deep", "plain"), GREEN))
     body = []
     card_title(body, "Chain puzzle: looping against depth",
                "seen (hops 1-8) and unseen (hops 9-12) accuracy, 3 seeds, 2,000 steps, 128 puzzles a hop")

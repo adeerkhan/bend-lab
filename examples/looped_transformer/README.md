@@ -40,14 +40,20 @@ model is the no-convolution `KVL`; the convolution experiment is in the report.
 | arm | passes | layer runs | wall | loss | seen 1-8 | unseen 9-12 |
 |---|---:|---:|---:|---:|---:|---:|
 | plain | 1 | 4 | 108.6 s | 2.3554 ± 0.1098 | 16.31% ± 2.02 | 17.12% ± 1.08 |
-| looped | 4 | 10 | 258.6 s | 2.3252 ± 0.0412 | 11.20% ± 2.40 | 12.96% ± 3.16 |
+| looped | 4 | 10 | 258.6 s | 2.3425 ± 0.0784 | 16.37% ± 1.91 | 18.29% ± 0.11 |
 
 The loss and accuracy columns are mean ± std over seeds 0, 1 and 2; the wall
-times are the earlier idle single runs, not the seed sweep. Plain is ahead by
-about five points seen and four points unseen, with overlapping seed ranges at
-the edge. Both are below the 25% chance line at one hop (plain 16.9%, looped
-8.3%). The looped test-time pass sweep is flat from 1 to 16 passes. The
-convolution experiment is in the report; it did not help.
+times are the earlier idle single runs, not the seed sweep, and the looped one
+predates the gradient fix below. The two arms cannot be told apart: 0.1 points
+seen and 1.2 points unseen, against a sampling error of 1.2 and 1.7 points a
+seed. Both are below the 25% chance line at one hop (plain 16.9%, looped
+15.1%). The looped weights score lower at one or two passes than at the four
+they were trained with, and level from 4 to 16. The convolution experiment is
+in the report; it did not help.
+
+Looped numbers recorded before 2026-12-30 came from wrong gradients: `Repeat`
+handed the backward its saved states oldest first, so with more than one pass
+each pass used another pass's activations.
 
 ## Ablation harness
 
@@ -68,16 +74,31 @@ and `LOOP_LOAD` (checkpoint before training or evaluation). The checkpoint is
 the flat parameter array in `T.Layer` order.
 
 Plain trains at one pass; looped trains at `--train-passes` (default 4) and is
-evaluated at `--eval-passes` (default `1,2,4,6,8,12,16`). The deep arm is not
-in the harness yet: it needs a ten-block parameter type, which the current
-shared-middle model does not have.
+evaluated at `--eval-passes` (default `1,2,4,6,8,12,16`). The deep arm has its
+own binary and target, `make looped-deep`; see [`deep/`](deep/).
+
+`--jobs 6 --threads 1` runs the seeds side by side, one thread and about 40 MB
+each. The losses do not depend on the thread count.
+
+## Gradient check
+
+The binary's `grads <passes> <batch-file>` mode writes every parameter's
+gradient after one forward and backward to `LOOP_SAVE`. The check builds the
+looped and deep arms and compares each number with PyTorch autograd, at 1 and 4
+passes; `make check` runs it with the other references.
+
+```sh
+reference/.venv/bin/python reference/test_looped_grads.py
+```
 
 ## Layout
 
 ```
 examples/looped_transformer/
   main.bend                 model, puzzle reader, train/eval modes
+  deep/                     the eight-block equal-application control
   reference/make_data.py    deterministic puzzle batches (burn-lab RNG)
+  reference/run_ablation.py seeds, checkpoints and pass sweeps
   reference/summarize_eval.py  aggregate the per-step evaluation log
   data/                     generated batches (gitignored)
   README.md

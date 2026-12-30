@@ -211,6 +211,10 @@ def Block() -> T.Layer<BlockP, A(D()), A(D()), BlockS()>:
     ~T.Residual(~R(), ~D(), ~NMlpP, ~NMlpS(), ~NMlp()))
 
 # ---- the repeated middle ----
+#
+# The saved states come back newest first: the backward starts at the last pass
+# and takes the head of the list each time, so every pass meets its own state.
+# reference/test_looped_grads.py checks it at 1 and 4 passes.
 
 def rep_bind(-P: Type, -X: Type, -S: Type, r: T.Fwd<P, X, S>,
   k: P -> X -> S -> T.Fwd<P, X, List<&1, S>>) ->
@@ -223,7 +227,7 @@ def rep_fwd(~P: Type, ~X: Type, ~S: Type, ~l: T.Layer<P, X, X, S>,
   +k: Nat, p: P, x: X, acc: List<&1, S>) -> T.Fwd<P, X, List<&1, S>>:
   match k:
     case 0n:
-      T.Fwd{p, x, List.reverse(&1, S, acc)}
+      T.Fwd{p, x, acc}
     case 1n+q:
       rep_bind(P, X, S, T.Layer.fwd(P, X, X, S, l, p, x),
         p2 => y => s => rep_fwd(~P, ~X, ~S, ~l, q, p2, y, Con{s, acc}))
@@ -804,10 +808,33 @@ def train_eval_all(+k: Nat, +passes: Nat, +train_path: String,
     tr : T.Train<ModelP()> <- train_run(k, passes, train_path)
     eval_all_tr(tr, passes, eval_path)
 
+# ---- one batch's gradient, for reference/test_looped_grads.py ----
+
+def grads_save(tr: T.Train<ModelP()>, +path: String) -> IO(Unit):
+  match tr:
+    case T.Train{p, g, st, oc, p1, p2, +l}:
+      do IO<Unit>:
+        saved : ModelP() <- save_params(g, path)
+        IO.print(String.append("loss ", F32.show(l)))
+
+# forward, loss and backward on the file's first batch, no optimizer step: the
+# gradient goes to LOOP_SAVE in the parameters' flat order
+def grads_batch(+passes: Nat, +path: String) -> IO(Unit):
+  do IO<Unit>:
+    seed : U32 <- env_u32("LOOP_SEED", 12345)
+    load_path : String <- env_str("LOOP_LOAD", "")
+    +save_path : String <- env_str("LOOP_SAVE", "")
+    p : ModelP() <- init_or_load(load_path, seed)
+    +ids : List<&2, Nat> <- load_batch(path, 0)
+    tr : T.Train<ModelP()> <- IO.pure(T.Train<ModelP()>,
+      T.Train.new(~ModelP(), ~X(), ~Y(), ~ModelS(), ~Model(1n), cfg(), p))
+    grads_save(T.Train.accumulate_at(ModelP(), X(), Y(), ModelS(), List<&2, Nat>,
+      Model(passes), ce, tr, xs_of(ids), ys_of(ids)), save_path)
+
 # ---- the command line ----
 
 def usage() -> IO(Unit):
-  IO.print("usage: looped train <steps> <passes> <batch-file> | eval <passes> <batch-file> | eval_all <passes> <eval-all-file> | train_eval_all <steps> <passes> <train-file> <eval-all-file>")
+  IO.print("usage: looped train <steps> <passes> <batch-file> | eval <passes> <batch-file> | eval_all <passes> <eval-all-file> | grads <passes> <batch-file> | train_eval_all <steps> <passes> <train-file> <eval-all-file>")
 
 def train_m(pk: Maybe<&2, Nat>, pp: Maybe<&2, Nat>, +path: String) -> IO(Unit):
   match pk pp:
@@ -844,19 +871,33 @@ def dispatch_eval(ok: Bool, passes: String, +path: String) -> IO(Unit):
     case False{}:
       usage()
 
-def dispatch_eval_all_ok(ok: Bool, passes: String, +path: String) -> IO(Unit):
+def grads_m(pp: Maybe<&2, Nat>, +path: String) -> IO(Unit):
+  match pp:
+    case Some{p}:
+      grads_batch(p, path)
+    case None{}:
+      usage()
+
+def dispatch_grads(ok: Bool, passes: String, +path: String) -> IO(Unit):
+  match ok:
+    case True{}:
+      grads_m(Nat.read(passes), path)
+    case False{}:
+      usage()
+
+def dispatch_eval_all_ok(ok: Bool, +mode: String, passes: String, +path: String) -> IO(Unit):
   match ok:
     case True{}:
       eval_all_maybe(Nat.read(passes), path)
     case False{}:
-      usage()
+      dispatch_grads(String.eq(mode, "grads"), passes, path)
 
 def dispatch_eval_ok(ok: Bool, +mode: String, passes: String, +path: String) -> IO(Unit):
   match ok:
     case True{}:
       dispatch_eval(True{}, passes, path)
     case False{}:
-      dispatch_eval_all_ok(String.eq(mode, "eval_all"), passes, path)
+      dispatch_eval_all_ok(String.eq(mode, "eval_all"), mode, passes, path)
 
 def dispatch_five(+mode: String, passes: String, +path: String) -> IO(Unit):
   dispatch_eval_ok(String.eq(mode, "eval"), mode, passes, path)

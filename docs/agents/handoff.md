@@ -3,6 +3,21 @@
 One file, overwritten at the end of every session. A fresh agent reads this
 first, then the issue it names, then `AGENTS.md`.
 
+## 2026-12-30 — looped and deep transformer gradients corrected
+
+- Branch `fix/looped-pass-order`, pull request to `main`. Both backward passes ran in the
+  wrong order (looped with more than one pass; deep always). The entry of this
+  date in `docs/NOTES.md` has the evidence; `reference/test_looped_grads.py` is
+  the gate and `make check` discovers it.
+- Retrained: looped and deep seeds 0, 1, 2 and looped seed 12345 (runs
+  632-634). Plain, looped and deep cannot be told apart at three seeds, and no
+  arm reaches chance.
+- Ran: the gradient check, `make check-fast` 33/33, `make figures-check`. Not
+  run: the full `make check`, and the looped short-convolution lane, whose old
+  number is marked as wrong-gradient.
+- Next, if the comparison matters: more seeds for the unseen-hop difference,
+  then the initializer, before any claim about looping.
+
 ## 2026-12-25 — precision fixes, copy costs and the k-means oracle
 
 - [Blood #3792](https://github.com/anomalyco/blood/issues/3792) was closed by

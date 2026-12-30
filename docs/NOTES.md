@@ -1,5 +1,40 @@
 # Notes
 
+## 2026-12-30: the looped and deep transformers were trained on wrong gradients
+
+- **Found by a port.** The same model in Blood and in PyTorch ended the
+  2,000-step looped run at 2.1453705 where this repository had 2.2999907; the
+  plain arm agreed. The port also reports that the wrong order, repeated in
+  PyTorch, gives our old seed-0 loss exactly (2.2960918).
+- **Looped.** `rep_fwd` returned the saved states oldest first and `rep_bwd`
+  takes the head of the list from the last pass back, so with more than one pass
+  each pass used another pass's activations. It now returns them newest first.
+- **Deep.** `flat_bwd_go` ran the backward from block 0 to block 7. The arm does
+  not use `Repeat`, so the first bug did not touch it, but checking that claim
+  found this one. It now starts at the last block.
+- **The check.** `reference/test_looped_grads.py` compares every gradient on
+  batch 0 with PyTorch autograd at `1e-6 + 1e-5 * |torch|`, through a new `grads`
+  mode of the binary. Before: 1 pass inside, 4 passes 29 of 40 outside, deep 73
+  of 76 outside (runs 627, 628). After: all inside, worst 0.328 (run 631). The
+  loss fell normally with the wrong gradients, so no training curve showed it.
+- **Retrained** (Bend 2.0.38, 2,000 steps, 128 puzzles a hop; runs 632-634).
+  Plain repeats its old numbers exactly: 16.31 / 17.12 seen / unseen. Looped is
+  16.37 ± 1.91 / 18.29 ± 0.11 (was 11.20 / 12.96), deep 17.12 ± 0.56 / 16.08 ±
+  1.19 (was 12.66 / 13.80). Seed 12345 looped: loss 2.1453705, 16.11 / 19.53,
+  hop 1 20.31, the values of the Blood and PyTorch runs.
+- **What still holds.** Looping shows no clear gain, and passes beyond the
+  trained four do not help. **What does not:** plain five points ahead of looped,
+  eight blocks ahead of four passes, and a flat sweep from one pass (one pass is
+  2.7 points below four on seen hops). No arm reaches the 25% chance line.
+- **Not repeated:** the looped short-convolution run (440) and the older
+  initialization and Q/K norm probes (351, 388, 424). Their looped numbers are
+  marked in the entries below; their plain numbers stand.
+- A block has 10,304 parameters, not the 11,584 the reports gave. The deep stack
+  is stored in a matrix nine blocks wide, and the ninth is never read.
+- `run_ablation.py` takes `--jobs` and `--threads`: the losses are identical at
+  1, 2, 4, 8 and the default threads, so seeds can run side by side at one
+  thread and about 40 MB each.
+
 ## 2026-12-25: precision fixes, copy layers and the k-means oracle (#49, #47, #48)
 
 - **#49 pipeline and preprocess.** Both now use Neumaier-compensated column
@@ -95,6 +130,8 @@ guard killed a Bend process (569). Both changed references passed through
 
 ## 2026-12-01 — the deep arm was blocked by a spelling, not the compiler
 
+*Corrected 2026-12-30: one block is 10,304 cells, not 11,584, and this `Deep(k)` holds k + 1 blocks, because its base case is a block too. See the entry of that date.*
+
 The "arity over 247" wall came from writing `Deep8`/`Deep10` as *unrolled*
 `T.Seq.at` expressions with all the nested parameter types spelled out at one
 call site. A recursive definition over a Nat count builds instead:
@@ -165,6 +202,8 @@ write the flat-parameter wrapper.
 
 ## 2026-11-29 — looped multi-seed ablation harness
 
+*Corrected 2026-12-30: the looped numbers below came from wrong gradients (each pass's backward used another pass's activations). The plain numbers stand. See the entry of that date.*
+
 - The looped binary now reads `LOOP_SEED`, `LOOP_SAVE` and `LOOP_LOAD`.
   `train_run` loads a checkpoint or initializes from the seed, saves the flat
   parameter array after training, and `eval_all` can load it. A save/load round
@@ -232,6 +271,8 @@ write the flat-parameter wrapper.
 
 ## 2026-11-28 — looped short convolution: parity passes, no accuracy gain
 
+*Corrected 2026-12-30: the looped numbers below came from wrong gradients (each pass's backward used another pass's activations). The looped convolution run was not repeated. See the entry of that date.*
+
 - `examples/looped_transformer/short_conv.bend` implements the four-token
   causal depthwise K/V convolution as a dense patch matrix: patches are
   `N x 4d`, the block-diagonal weight is `4d x d`, and `y = P W`. The backward
@@ -257,6 +298,8 @@ write the flat-parameter wrapper.
   uses one matrix parameter and one `Mat.matmul` per K/V pass.
 
 ## 2026-11-28 — looped init and Q/K norm probes: no accuracy gain
+
+*Corrected 2026-12-30: the looped numbers below came from wrong gradients (each pass's backward used another pass's activations). Those probes were not repeated. See the entry of that date.*
 
 - **Per-layer fan-in through `Layer.zeros` is not available.** The first
   attempt encoded `1/sqrt(fan_in)` in a custom linear layer's `zeros`. That
@@ -378,6 +421,8 @@ write the flat-parameter wrapper.
 
 ## 2026-11-28 — looped transformer: RMSNorm gains start at one (measurement)
 
+*Corrected 2026-12-30: the looped numbers below came from wrong gradients (each pass's backward used another pass's activations). That lane was already superseded. See the entry of that date.*
+
 - `RMSNormOne` keeps the published RMSNorm forward, backward and parameter
   round trip, but changes its zero initializer to a gain of one. The flat
   initializer now randomizes zero-valued entries (linear and embedding
@@ -395,6 +440,8 @@ write the flat-parameter wrapper.
   `results/looped-transformer/REPORT.md`.
 
 ## 2026-11-28 — looped transformer: 128 puzzles per hop, and an undertrained v0
+
+*Corrected 2026-12-30: the looped numbers below came from wrong gradients (each pass's backward used another pass's activations). The plain numbers stand. See the entry of that date.*
 
 - `eval-all.bin` is now one hop-major file: 12 hops × 16 steps × 8 puzzles,
   or 128 puzzles per hop. `train_eval_all` trains once and evaluates all 192
@@ -3512,6 +3559,8 @@ was changed; the next CI run must confirm the gate.
 
 ## 2026-11-27 — first Bend looped transformer on the chain puzzle
 
+*Corrected 2026-12-30: the looped numbers below came from wrong gradients (each pass's backward used another pass's activations). The eight-puzzle runs were not repeated. See the entry of that date.*
+
 `examples/looped_transformer/` is the first Bend arm of the
 [loop transformer](https://www.k-a.in/loop-transformer.html). The model has one
 prelude block, two shared middle blocks and one coda block. A local `Repeat`
@@ -3536,10 +3585,14 @@ learned gate, then a 128-puzzle eval matching burn-lab.
 
 ## 2026-12-01 — equal-application deep control measured locally
 
+*Corrected 2026-12-30: the deep and looped numbers below came from wrong gradients (the deep stack's backward ran from the first block to the last). See the entry of that date.*
+
 - The flat-parameter wrapper builds and trains under a 2 G cgroup; three seeds at 2,000 steps give deep eight 12.66 seen / 13.80 unseen against looped four passes 11.20 / 12.96 and plain four blocks 16.31 / 17.12. Eight independent blocks slightly edge four looped passes (two of three seeds), and plain four beats both on all three: at this budget the looped gap is not explained by extra applications alone.
 - The control is equal-application, not equal-parameter (eight blocks carry four times the stack parameters of two). Code: `examples/looped_transformer/deep/`; `make looped-deep`; summaries in `results/looped-transformer/deep/`.
 
 ## 2026-12-02 — the README and the figures re-recorded
+
+*Corrected 2026-12-30: the looped and deep numbers quoted below came from wrong gradients. See the entry of that date.*
 
 - **The README now carries the looped transformer.** A new section gives the equal-application table (plain four blocks 16.31 / 17.12, looped four passes 11.20 / 12.96, deep eight blocks 12.66 / 13.80), points at `results/looped-transformer/REPORT.md`, and states the fidelity banners: no learned gate, no per-head Q/K norm, the short convolution parity-gated but off, and the missing initializer API. The corpus table and the example map gain the new directory. `docs/assets/figures/looped.webp` is the new figure; `reference/make_readme_figures.py` generates it from the same numbers as the table.
 - **The ViT figures were stale, not current.** `results/diffusion-vit/run.json` was re-recorded after the ISSUE-040 token fix (`e6d2b10`, legibility 0.795, final loss 0.0737), but `legibility/loss/samples.webp` still showed the pre-fix run (0.787, 0.071). All three are regenerated, and `reference/compare_vit.py` is re-run so `results/compare/compare.json`, `index.html` and the README table agree: Bend-ViT DDIM 0.795 / ancestral 0.807, MSE 0.0576 / 0.0571, cloud mean/std 0.2946 / 0.3402, 4089/4096 in [0, 1]. The PyTorch and UNet arms were not retrained; their records are unchanged.

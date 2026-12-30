@@ -8,7 +8,7 @@
     "seen": 0.1416015625,
     "unseen": 0.18359375,
     "hop1": 0.1640625,
-    "seconds": 235.6215801590006
+    "seconds": 212.96418873600032
   },
   {
     "variant": "plain",
@@ -19,7 +19,7 @@
     "seen": 0.1416015625,
     "unseen": 0.18359375,
     "hop1": 0.1640625,
-    "seconds": 8.047953600995243
+    "seconds": 5.632855503000428
   },
   {
     "variant": "plain",
@@ -30,7 +30,7 @@
     "seen": 0.181640625,
     "unseen": 0.166015625,
     "hop1": 0.1875,
-    "seconds": 223.37627910700394
+    "seconds": 212.7918410780003
   },
   {
     "variant": "plain",
@@ -41,7 +41,7 @@
     "seen": 0.181640625,
     "unseen": 0.166015625,
     "hop1": 0.1875,
-    "seconds": 7.69019021299755
+    "seconds": 5.295668177999687
   },
   {
     "variant": "plain",
@@ -52,7 +52,7 @@
     "seen": 0.166015625,
     "unseen": 0.1640625,
     "hop1": 0.15625,
-    "seconds": 221.48563944099442
+    "seconds": 212.45581518100062
   },
   {
     "variant": "plain",
@@ -63,18 +63,18 @@
     "seen": 0.166015625,
     "unseen": 0.1640625,
     "hop1": 0.15625,
-    "seconds": 7.63073156199971
+    "seconds": 5.247410190000664
   },
   {
     "variant": "looped",
     "seed": 0,
     "eval_passes": 4,
     "kind": "train",
-    "final_loss": 2.2960918,
-    "seen": 0.099609375,
-    "unseen": 0.11328125,
-    "hop1": 0.078125,
-    "seconds": 593.8362979509984
+    "final_loss": 2.2679906,
+    "seen": 0.1455078125,
+    "unseen": 0.18359375,
+    "hop1": 0.140625,
+    "seconds": 461.3818764959997
   },
   {
     "variant": "looped",
@@ -82,10 +82,10 @@
     "eval_passes": 1,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.099609375,
-    "unseen": 0.11328125,
-    "hop1": 0.078125,
-    "seconds": 12.238395592998131
+    "seen": 0.1328125,
+    "unseen": 0.17578125,
+    "hop1": 0.15625,
+    "seconds": 5.552967457000705
   },
   {
     "variant": "looped",
@@ -93,10 +93,10 @@
     "eval_passes": 2,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.099609375,
-    "unseen": 0.11328125,
-    "hop1": 0.078125,
-    "seconds": 17.4298556109934
+    "seen": 0.1435546875,
+    "unseen": 0.16015625,
+    "hop1": 0.1640625,
+    "seconds": 7.853448412999569
   },
   {
     "variant": "looped",
@@ -104,10 +104,10 @@
     "eval_passes": 4,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.099609375,
-    "unseen": 0.11328125,
-    "hop1": 0.078125,
-    "seconds": 26.228438197002106
+    "seen": 0.1455078125,
+    "unseen": 0.18359375,
+    "hop1": 0.140625,
+    "seconds": 13.076363693999156
   },
   {
     "variant": "looped",
@@ -115,10 +115,10 @@
     "eval_passes": 6,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.099609375,
-    "unseen": 0.11328125,
-    "hop1": 0.078125,
-    "seconds": 37.482905503995426
+    "seen": 0.14453125,
+    "unseen": 0.181640625,
+    "hop1": 0.140625,
+    "seconds": 20.614568784999392
   },
   {
     "variant": "looped",
@@ -126,10 +126,10 @@
     "eval_passes": 8,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.099609375,
-    "unseen": 0.11328125,
-    "hop1": 0.078125,
-    "seconds": 48.92897992699727
+    "seen": 0.146484375,
+    "unseen": 0.18359375,
+    "hop1": 0.125,
+    "seconds": 25.69847832799951
   },
   {
     "variant": "looped",
@@ -137,10 +137,10 @@
     "eval_passes": 12,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.099609375,
-    "unseen": 0.11328125,
-    "hop1": 0.078125,
-    "seconds": 68.37623183400137
+    "seen": 0.1474609375,
+    "unseen": 0.1875,
+    "hop1": 0.1171875,
+    "seconds": 36.89864041300007
   },
   {
     "variant": "looped",
@@ -148,21 +148,21 @@
     "eval_passes": 16,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.099609375,
-    "unseen": 0.11328125,
-    "hop1": 0.078125,
-    "seconds": 89.452840638005
+    "seen": 0.1484375,
+    "unseen": 0.1875,
+    "hop1": 0.125,
+    "seconds": 48.02894833700066
   },
   {
     "variant": "looped",
     "seed": 1,
     "eval_passes": 4,
     "kind": "train",
-    "final_loss": 2.3723292,
-    "seen": 0.1396484375,
-    "unseen": 0.166015625,
-    "hop1": 0.1015625,
-    "seconds": 753.4029426990019
+    "final_loss": 2.3353064,
+    "seen": 0.18359375,
+    "unseen": 0.181640625,
+    "hop1": 0.1796875,
+    "seconds": 458.55600149699967
   },
   {
     "variant": "looped",
@@ -170,10 +170,10 @@
     "eval_passes": 1,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.140625,
-    "unseen": 0.171875,
-    "hop1": 0.09375,
-    "seconds": 11.519624838001619
+    "seen": 0.142578125,
+    "unseen": 0.1484375,
+    "hop1": 0.1484375,
+    "seconds": 5.552774279000005
   },
   {
     "variant": "looped",
@@ -181,10 +181,10 @@
     "eval_passes": 2,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.1376953125,
-    "unseen": 0.1640625,
-    "hop1": 0.1015625,
-    "seconds": 16.17814662300225
+    "seen": 0.1748046875,
+    "unseen": 0.150390625,
+    "hop1": 0.15625,
+    "seconds": 10.287713775999691
   },
   {
     "variant": "looped",
@@ -192,10 +192,10 @@
     "eval_passes": 4,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.1396484375,
-    "unseen": 0.166015625,
-    "hop1": 0.1015625,
-    "seconds": 25.772633059998043
+    "seen": 0.18359375,
+    "unseen": 0.181640625,
+    "hop1": 0.1796875,
+    "seconds": 15.888060801999927
   },
   {
     "variant": "looped",
@@ -203,10 +203,10 @@
     "eval_passes": 6,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.1396484375,
-    "unseen": 0.166015625,
-    "hop1": 0.1015625,
-    "seconds": 37.27218605700182
+    "seen": 0.18359375,
+    "unseen": 0.177734375,
+    "hop1": 0.1953125,
+    "seconds": 20.095287278000797
   },
   {
     "variant": "looped",
@@ -214,10 +214,10 @@
     "eval_passes": 8,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.1396484375,
-    "unseen": 0.166015625,
-    "hop1": 0.1015625,
-    "seconds": 47.06535806800093
+    "seen": 0.1865234375,
+    "unseen": 0.18359375,
+    "hop1": 0.1875,
+    "seconds": 25.06798242200057
   },
   {
     "variant": "looped",
@@ -225,10 +225,10 @@
     "eval_passes": 12,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.1396484375,
-    "unseen": 0.166015625,
-    "hop1": 0.1015625,
-    "seconds": 66.12638786199386
+    "seen": 0.1826171875,
+    "unseen": 0.185546875,
+    "hop1": 0.171875,
+    "seconds": 36.23023584300063
   },
   {
     "variant": "looped",
@@ -236,21 +236,21 @@
     "eval_passes": 16,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.1396484375,
-    "unseen": 0.166015625,
-    "hop1": 0.1015625,
-    "seconds": 86.66632074399968
+    "seen": 0.1826171875,
+    "unseen": 0.189453125,
+    "hop1": 0.171875,
+    "seconds": 44.72961130299882
   },
   {
     "variant": "looped",
     "seed": 2,
     "eval_passes": 4,
     "kind": "train",
-    "final_loss": 2.3070502,
-    "seen": 0.0966796875,
-    "unseen": 0.109375,
-    "hop1": 0.0703125,
-    "seconds": 528.4416079599978
+    "final_loss": 2.424243,
+    "seen": 0.162109375,
+    "unseen": 0.18359375,
+    "hop1": 0.1328125,
+    "seconds": 459.9075765100006
   },
   {
     "variant": "looped",
@@ -258,10 +258,10 @@
     "eval_passes": 1,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.11328125,
-    "unseen": 0.125,
-    "hop1": 0.0703125,
-    "seconds": 3.7923742179991677
+    "seen": 0.134765625,
+    "unseen": 0.134765625,
+    "hop1": 0.1171875,
+    "seconds": 6.273331047999818
   },
   {
     "variant": "looped",
@@ -269,10 +269,10 @@
     "eval_passes": 2,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.099609375,
-    "unseen": 0.11328125,
-    "hop1": 0.078125,
-    "seconds": 6.746060409001075
+    "seen": 0.150390625,
+    "unseen": 0.16796875,
+    "hop1": 0.1015625,
+    "seconds": 10.037603028999001
   },
   {
     "variant": "looped",
@@ -280,10 +280,10 @@
     "eval_passes": 4,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.0966796875,
-    "unseen": 0.109375,
-    "hop1": 0.0703125,
-    "seconds": 9.754793809996045
+    "seen": 0.162109375,
+    "unseen": 0.18359375,
+    "hop1": 0.1328125,
+    "seconds": 15.2242786909992
   },
   {
     "variant": "looped",
@@ -291,10 +291,10 @@
     "eval_passes": 6,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.1064453125,
-    "unseen": 0.107421875,
-    "hop1": 0.0859375,
-    "seconds": 14.005939857001067
+    "seen": 0.162109375,
+    "unseen": 0.1875,
+    "hop1": 0.140625,
+    "seconds": 19.03785948100085
   },
   {
     "variant": "looped",
@@ -302,10 +302,10 @@
     "eval_passes": 8,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.107421875,
-    "unseen": 0.111328125,
-    "hop1": 0.0703125,
-    "seconds": 18.56004163799662
+    "seen": 0.1640625,
+    "unseen": 0.185546875,
+    "hop1": 0.1484375,
+    "seconds": 22.15289194700017
   },
   {
     "variant": "looped",
@@ -313,10 +313,10 @@
     "eval_passes": 12,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.1083984375,
-    "unseen": 0.109375,
-    "hop1": 0.0703125,
-    "seconds": 23.83580504800193
+    "seen": 0.166015625,
+    "unseen": 0.181640625,
+    "hop1": 0.140625,
+    "seconds": 30.126647750999837
   },
   {
     "variant": "looped",
@@ -324,9 +324,9 @@
     "eval_passes": 16,
     "kind": "eval",
     "final_loss": null,
-    "seen": 0.1083984375,
-    "unseen": 0.109375,
-    "hop1": 0.0703125,
-    "seconds": 33.38764609400096
+    "seen": 0.1640625,
+    "unseen": 0.17578125,
+    "hop1": 0.140625,
+    "seconds": 35.157456697999805
   }
 ]
