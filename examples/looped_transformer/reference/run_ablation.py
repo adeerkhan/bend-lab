@@ -9,6 +9,10 @@ at every requested pass count (`LOOP_LOAD`). The eval sample is 128 puzzles per
 hop. `summary.csv`, `summary.json` and `aggregate.json` are written under
 `--out`; the aggregate is mean ± std over seeds.
 
+`--jobs N --threads 1` runs N trainings (then N evaluations) side by side, one
+thread and about 40 MB each. The losses do not depend on the thread count, but
+the `seconds` column is then not a benchmark.
+
 The default model has no short convolution: `short_conv.bend` is a separate,
 parity-gated experiment and is not in `KVL`.
 """
@@ -22,6 +26,7 @@ import statistics
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -94,6 +99,9 @@ def main() -> None:
     ap.add_argument("--variants", default="plain,looped")
     ap.add_argument("--eval-count", type=int, default=128)
     ap.add_argument("--timeout", type=int, default=7200)
+    ap.add_argument("--jobs", type=int, default=1, help="runs side by side")
+    ap.add_argument("--threads", type=int, default=0,
+                    help="threads per run (default: the runtime's own choice)")
     ap.add_argument("--build", action="store_true")
     args = ap.parse_args()
 
@@ -110,48 +118,50 @@ def main() -> None:
 
     eval_passes = [int(p) for p in args.eval_passes.split(",") if p]
     seeds = [int(s) for s in args.seeds.split(",") if s]
-    rows: list[dict] = []
+    rts = ["+RTS", "--threads", str(args.threads), "-RTS"] if args.threads else []
 
-    for variant in [v for v in args.variants.split(",") if v]:
-        passes = 1 if variant == "plain" else args.train_passes
-        for seed in seeds:
-            run_dir = args.out / f"{variant}-s{seed}"
-            run_dir.mkdir(parents=True, exist_ok=True)
-            ckpt = run_dir / "params.bin"
-            env_run = dict(env, LOOP_SEED=str(seed), LOOP_SAVE=str(ckpt),
-                           LOOP_LOAD="")
+    def measure(job: tuple[str, int, int, str]) -> dict:
+        """One training (saves the weights) or one evaluation of saved weights."""
+        variant, seed, passes, kind = job
+        run_dir = args.out / f"{variant}-s{seed}"
+        run_dir.mkdir(parents=True, exist_ok=True)
+        ckpt = run_dir / "params.bin"
+        final_loss = None
+        if kind == "train":
             print(f"{variant} seed {seed}: train {args.steps} steps, "
                   f"{passes} pass(es)", flush=True)
             out, seconds = run([str(args.binary), "train_eval_all", str(args.steps),
-                                str(passes), str(train_file), str(eval_file)],
-                               env_run, args.timeout)
+                                str(passes), str(train_file), str(eval_file), *rts],
+                               dict(env, LOOP_SEED=str(seed), LOOP_SAVE=str(ckpt),
+                                    LOOP_LOAD=""), args.timeout)
             (run_dir / "train.log").write_text(out)
-            train_losses = losses(out)
-            final_loss = train_losses[-1] if train_losses else None
-            means = hop_means(accuracies(out))
-            rows.append({
-                "variant": variant, "seed": seed, "eval_passes": passes,
-                "kind": "train", "final_loss": final_loss,
-                "seen": sum(means[:8]) / 8, "unseen": sum(means[8:]) / 4,
-                "hop1": means[0], "seconds": seconds,
-            })
             if not ckpt.is_file():
                 raise SystemExit(f"{ckpt} was not written")
+            train_losses = losses(out)
+            final_loss = train_losses[-1] if train_losses else None
+        else:
+            out, seconds = run([str(args.binary), "eval_all", str(passes),
+                                str(eval_file), *rts],
+                               dict(env, LOOP_SEED=str(seed), LOOP_LOAD=str(ckpt),
+                                    LOOP_SAVE=""), args.timeout)
+            (run_dir / f"eval-p{passes}.log").write_text(out)
+        means = hop_means(accuracies(out))
+        return {"variant": variant, "seed": seed, "eval_passes": passes,
+                "kind": kind, "final_loss": final_loss,
+                "seen": sum(means[:8]) / 8, "unseen": sum(means[8:]) / 4,
+                "hop1": means[0], "seconds": seconds}
 
-            sweeps = [1] if variant == "plain" else eval_passes
-            for p in sweeps:
-                env_eval = dict(env, LOOP_SEED=str(seed),
-                                LOOP_LOAD=str(ckpt), LOOP_SAVE="")
-                out, sec = run([str(args.binary), "eval_all", str(p),
-                                str(eval_file)], env_eval, args.timeout)
-                (run_dir / f"eval-p{p}.log").write_text(out)
-                means = hop_means(accuracies(out))
-                rows.append({
-                    "variant": variant, "seed": seed, "eval_passes": p,
-                    "kind": "eval", "final_loss": None,
-                    "seen": sum(means[:8]) / 8, "unseen": sum(means[8:]) / 4,
-                    "hop1": means[0], "seconds": sec,
-                })
+    trains, evals = [], []
+    for variant in [v for v in args.variants.split(",") if v]:
+        plain = variant == "plain"
+        for seed in seeds:
+            trains.append((variant, seed, 1 if plain else args.train_passes, "train"))
+            evals += [(variant, seed, p, "eval") for p in ([1] if plain else eval_passes)]
+    with ThreadPoolExecutor(max(1, args.jobs)) as pool:
+        measured = list(pool.map(measure, trains)) + list(pool.map(measure, evals))
+    # the order of the files: each run's training row, then its pass sweep
+    rows = [row for variant, seed, _, _ in trains for row in measured
+            if (row["variant"], row["seed"]) == (variant, seed)]
 
     fields = ["variant", "seed", "eval_passes", "kind", "final_loss",
               "seen", "unseen", "hop1", "seconds"]
